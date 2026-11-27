@@ -13,6 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
     <style>
         :root {
@@ -26,6 +27,7 @@
             --input-border: #cbd5e1;
             --row-edit-bg: #f1f5f9;
             --badge-bg: rgba(0,0,0,0.05);
+            --subtle-surface: #f8fafc;
         }
 
         [data-theme="dark"] {
@@ -39,6 +41,7 @@
             --input-border: #334155;
             --row-edit-bg: #334155;
             --badge-bg: rgba(255,255,255,0.1);
+            --subtle-surface: #0f172a;
         }
 
         * { box-sizing: border-box; }
@@ -52,6 +55,7 @@
             flex-direction: column; 
             min-height: 100vh; 
             transition: background 0.3s; 
+            color: var(--text-main);
         }
 
         .overlay { 
@@ -61,6 +65,69 @@
             padding-bottom: 90px; 
             transition: background-color 0.3s; 
         }
+
+        /* Preview Mode Banner */
+        .preview-banner {
+            max-width: 1200px;
+            margin: 0 auto 14px auto;
+            padding: 10px 18px;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+            color: #ffffff;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .preview-banner button {
+            background: #ffffff;
+            color: #1e3a8a;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-family: 'Sarabun', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Announcement Banner */
+        .announcement-banner {
+            max-width: 1050px;
+            margin: 0 auto 16px auto;
+            padding: 12px 18px;
+            border-radius: 14px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid transparent;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        .announcement-banner.type-info { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+        .announcement-banner.type-warning { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .announcement-banner.type-danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .announcement-banner.type-success { background: #dcfce7; color: #166534; border-color: #86efac; }
+        [data-theme="dark"] .announcement-banner.type-info { background: rgba(14, 165, 233, 0.18); color: #bae6fd; border-color: rgba(125, 211, 252, 0.35); }
+        [data-theme="dark"] .announcement-banner.type-warning { background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(252, 211, 77, 0.35); }
+        [data-theme="dark"] .announcement-banner.type-danger { background: rgba(239, 68, 68, 0.18); color: #fecaca; border-color: rgba(252, 165, 165, 0.35); }
+        [data-theme="dark"] .announcement-banner.type-success { background: rgba(16, 185, 129, 0.18); color: #bbf7d0; border-color: rgba(134, 239, 172, 0.35); }
+        .announcement-close {
+            background: transparent;
+            border: none;
+            color: inherit;
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0.75;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+        .announcement-close:hover { opacity: 1; background: rgba(0,0,0,0.08); }
         
         .hero-banner { 
             max-width: 1050px; 
@@ -71,6 +138,7 @@
             box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
             overflow: hidden; 
         }
+        .hero-banner.wide { max-width: 1200px; }
         
         .hero-content { 
             background: linear-gradient(90deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.7) 60%, rgba(255,255,255,0.2) 100%); 
@@ -185,6 +253,11 @@
             border-color: #1a73e8; 
             transform: translateY(-1px); 
         }
+        .cat-btn.fav-tab.active, .cat-btn.fav-tab:hover {
+            background: #f59e0b;
+            border-color: #f59e0b;
+            color: #ffffff;
+        }
 
         .status-bar {
             max-width: 1050px;
@@ -210,7 +283,8 @@
         .btn-shortcut { background: #10b981; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: 'Sarabun'; }
         .btn-login { background: #1a73e8; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: 'Sarabun'; }
         .btn-logout { background: #dc3545; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: 'Sarabun'; }
-        .btn-action { color: white; border: none; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: 'Sarabun'; }
+        .btn-action { color: white; border: none; padding: 9px 15px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: 'Sarabun'; font-size: 14px; transition: filter 0.15s; }
+        .btn-action:hover { filter: brightness(0.95); }
         
         /* Grid & Cards */
         .container { 
@@ -223,7 +297,7 @@
 
         .card { 
             border-radius: 16px; 
-            padding: 24px 20px; 
+            padding: 36px 20px 16px 20px; 
             text-align: center; 
             box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
             text-decoration: none; 
@@ -240,16 +314,51 @@
             transform: translateY(-5px); 
             box-shadow: 0 12px 25px rgba(0,0,0,0.12); 
         }
+        .card.pinned-card {
+            border-color: rgba(245, 158, 11, 0.45);
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.12);
+        }
         [data-theme="dark"] .card { 
             background-color: #1e293b !important; 
         }
 
+        .card-top-badges {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-wrap: wrap;
+            max-width: calc(100% - 85px);
+        }
+        .pin-badge {
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(245, 158, 11, 0.18);
+            color: #b45309;
+            padding: 2px 7px;
+            border-radius: 10px;
+        }
+        [data-theme="dark"] .pin-badge { color: #fbbf24; }
+        .label-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: #ffffff;
+            background: #ef4444;
+        }
+        .label-badge.badge-new { background: #10b981; }
+        .label-badge.badge-rec { background: #3b82f6; }
+        .label-badge.badge-urgent { background: #ef4444; }
+
         .icon-wrapper {
-            height: 60px;
+            height: 58px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         .icon { font-size: 46px; line-height: 1; }
         .icon-img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; }
@@ -282,16 +391,47 @@
             font-size: 11px;
             background: rgba(59, 130, 246, 0.12);
             color: #3b82f6;
-            padding: 2px 8px;
+            padding: 2px 10px;
             border-radius: 10px;
             margin-top: 10px;
             align-self: center;
             font-weight: 600;
         }
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--card-border);
+            width: 100%;
+            justify-content: center;
+        }
+        .card-action-btn {
+            background: var(--badge-bg);
+            color: var(--text-sub);
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 12.5px;
+            font-family: 'Sarabun', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, transform 0.15s;
+        }
+        .card-action-btn:hover {
+            background: rgba(59, 130, 246, 0.14);
+            color: #2563eb;
+            transform: translateY(-1px);
+        }
+        .card-action-btn.fav-active {
+            background: rgba(245, 158, 11, 0.2);
+            color: #d97706;
+        }
+        [data-theme="dark"] .card-action-btn.fav-active { color: #fbbf24; }
 
         /* Admin Panel */
         .admin-panel { 
-            max-width: 1050px; 
+            max-width: 1200px; 
             margin: auto; 
             display: none; 
             background: var(--admin-bg); 
@@ -300,19 +440,74 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.06); 
             color: var(--text-main); 
         }
+
+        /* Mini Dashboard KPI */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .kpi-card {
+            background: var(--subtle-surface);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .kpi-label { font-size: 13px; color: var(--text-sub); font-weight: 600; }
+        .kpi-value { font-size: 24px; font-weight: 700; color: var(--text-main); }
+
+        .stats-panel {
+            display: none;
+            background: var(--subtle-surface);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+        }
+        .stats-panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 15px;
+            color: var(--header-text);
+        }
+        .stat-bar-row {
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .stat-bar-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+            gap: 8px;
+        }
+        .stat-bar-track {
+            height: 8px;
+            background: var(--badge-bg);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #6366f1);
+            border-radius: 999px;
+        }
+
         .admin-toolbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
         }
-        .table-responsive { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 920px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--card-border); vertical-align: middle; }
-        th { background-color: #1a73e8; color: white; font-weight: 600; }
-
         .admin-stats {
             font-size: 13.5px;
             color: var(--text-sub);
@@ -322,6 +517,29 @@
             font-weight: 600;
         }
 
+        .admin-filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .admin-filters input, .admin-filters select {
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-family: 'Sarabun', sans-serif;
+            font-size: 14px;
+            outline: none;
+        }
+        .admin-filters input { flex: 1; min-width: 220px; }
+
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 1060px; }
+        th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--card-border); vertical-align: middle; }
+        th { background-color: #1a73e8; color: white; font-weight: 600; font-size: 14px; }
+
         .status-pill {
             display: inline-flex;
             align-items: center;
@@ -329,7 +547,7 @@
             padding: 5px 11px;
             border-radius: 999px;
             border: none;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
             font-family: 'Sarabun', sans-serif;
             cursor: pointer;
@@ -342,20 +560,68 @@
         [data-theme="dark"] .status-pill.published { color: #34d399; }
         [data-theme="dark"] .status-pill.unpublished { color: #f87171; }
         .row-unpublished td:not(:last-child) { opacity: 0.72; }
-        
-        .inline-input { 
-            width: 100%; 
-            padding: 8px 10px; 
-            border: 1px solid var(--input-border); 
-            border-radius: 6px; 
-            background: var(--input-bg); 
-            color: var(--text-main); 
-            font-family: 'Sarabun', sans-serif; 
-            outline: none; 
-            transition: 0.2s; 
+
+        .schedule-hint {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 11.5px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-weight: 600;
         }
-        .inline-input:focus { border-color: #8b5cf6; box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2); }
-        .editing-row { background-color: var(--row-edit-bg); }
+        .schedule-hint.scheduled { background: rgba(245, 158, 11, 0.15); color: #b45309; }
+        .schedule-hint.expired { background: rgba(100, 116, 139, 0.18); color: #475569; }
+        .schedule-hint.active-window { background: rgba(14, 165, 233, 0.14); color: #0369a1; }
+        [data-theme="dark"] .schedule-hint.scheduled { color: #fbbf24; }
+        [data-theme="dark"] .schedule-hint.expired { color: #cbd5e1; }
+        [data-theme="dark"] .schedule-hint.active-window { color: #7dd3fc; }
+
+        .pin-toggle-btn {
+            border: 1px solid var(--card-border);
+            background: var(--badge-bg);
+            color: var(--text-sub);
+            border-radius: 8px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: 'Sarabun', sans-serif;
+            font-weight: 600;
+        }
+        .pin-toggle-btn.active {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #b45309;
+        }
+        [data-theme="dark"] .pin-toggle-btn.active { color: #fbbf24; }
+
+        .badge-chip {
+            display: inline-block;
+            margin-left: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 8px;
+            color: #ffffff;
+            background: #ef4444;
+        }
+        .badge-chip.badge-new { background: #10b981; }
+        .badge-chip.badge-rec { background: #3b82f6; }
+
+        .reorder-group {
+            display: inline-flex;
+            gap: 3px;
+            align-items: center;
+        }
+        .reorder-btn {
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            border-radius: 6px;
+            padding: 3px 7px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .reorder-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
         .footer { 
             background: #0f172a; 
@@ -369,46 +635,114 @@
             z-index: 100; 
         }
 
-        /* Emoji Picker */
-        .emoji-picker-box { 
-            position: absolute; 
-            background: var(--admin-bg); 
-            border: 1px solid var(--input-border); 
-            border-radius: 12px; 
-            padding: 12px; 
-            width: 280px; 
-            max-height: 220px; 
-            overflow-y: auto; 
-            display: none; 
-            grid-template-columns: repeat(6, 1fr); 
-            gap: 6px; 
-            z-index: 9999; 
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2); 
+        /* SweetAlert2 Modal Form Styling */
+        .link-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: left;
+            font-size: 13.5px;
         }
-        .emoji-picker-box span { 
-            font-size: 24px; 
-            cursor: pointer; 
-            text-align: center; 
-            padding: 4px 0; 
-            border-radius: 6px; 
-            transition: 0.2s; 
+        .link-form-full { grid-column: 1 / -1; }
+        .link-form-field label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #334155;
         }
-        .emoji-picker-box span:hover { background: var(--row-edit-bg); transform: scale(1.15); }
+        .link-form-field input,
+        .link-form-field select,
+        .link-form-field textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        .modal-emoji-grid {
+            display: none;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            margin-top: 6px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .modal-emoji-grid span {
+            font-size: 20px;
+            cursor: pointer;
+            text-align: center;
+            padding: 3px;
+            border-radius: 6px;
+        }
+        .modal-emoji-grid span:hover { background: #e2e8f0; }
+
+        .modal-table-wrap {
+            max-height: 360px;
+            overflow-y: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            text-align: left;
+        }
+        .modal-table-wrap table {
+            width: 100%;
+            min-width: 0;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .modal-table-wrap th {
+            position: sticky;
+            top: 0;
+            background: #1e293b;
+            color: #ffffff;
+            padding: 8px 10px;
+        }
+        .modal-table-wrap td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        @media (max-width: 600px) {
+            .link-form-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body data-theme="light">
 
 <div class="overlay">
+    <!-- Admin Preview Banner -->
+    <div id="preview-banner" class="preview-banner">
+        <span>👁️ กำลังดูตัวอย่างหน้าเว็บมุมมองบุคคลทั่วไป (ซ่อนรายการไม่เผยแพร่และนอกช่วงวันที่แล้ว)</span>
+        <button onclick="togglePreviewMode()">🔙 กลับหน้าจัดการ Admin</button>
+    </div>
+
+    <!-- Announcement Banner -->
+    <div id="announcement-banner" class="announcement-banner">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span id="announcement-icon" style="font-size:20px;">📢</span>
+            <span id="announcement-text"></span>
+        </div>
+        <button class="announcement-close" onclick="dismissAnnouncement()" title="ปิดประกาศนี้">✖</button>
+    </div>
+
     <!-- Header Banner -->
-    <div class="hero-banner">
+    <div class="hero-banner" id="hero-banner">
         <div class="hero-content">
             <h1>📌 <span id="page-title">รวมลิงก์โปรแกรม</span></h1>
             <div class="action-buttons">
                 <button class="btn-theme" onclick="toggleTheme()" title="สลับโหมดมืด/สว่าง">🌓</button>
                 <button id="btn-shortcut" class="btn-shortcut" onclick="showInstallGuide()">📱 นำเว็บลงมือถือ</button>
                 <button id="btn-login" class="btn-login" onclick="showLogin()">🔐 เข้าสู่ระบบ Admin</button>
+                <button id="btn-preview" class="btn-action" style="display:none; background:#0ea5e9;" onclick="togglePreviewMode()">👁️ ดูหน้าเว็บ</button>
                 <button id="btn-cat-manage" class="btn-action" style="display:none; background:#8b5cf6;" onclick="showCategoryManager()">📁 หมวดหมู่</button>
-                <button id="btn-profile" class="btn-action" style="display:none; background:#0ea5e9;" onclick="showProfile()">👤 โปรไฟล์</button>
+                <button id="btn-admins" class="btn-action" style="display:none; background:#f59e0b;" onclick="showAdminManager()">👥 ผู้ดูแล</button>
+                <button id="btn-profile" class="btn-action" style="display:none; background:#0284c7;" onclick="showProfile()">👤 โปรไฟล์</button>
                 <button id="btn-logout" class="btn-logout" style="display:none;" onclick="logout()">🚪 ออกจากระบบ</button>
             </div>
         </div>
@@ -421,7 +755,7 @@
             <input type="text" class="search-box" id="search-input" placeholder="พิมพ์เพื่อค้นหาโปรแกรม หรือรายละเอียด..." onkeyup="filterLinks()">
         </div>
         <select class="sort-select" id="sort-select" onchange="filterLinks()">
-            <option value="default">📌 เรียงตามค่าเริ่มต้น</option>
+            <option value="default">📌 เรียงตามลำดับ (ปักหมุดก่อน)</option>
             <option value="clicks">🔥 ยอดนิยม (คลิกสูงสุด)</option>
             <option value="name">🔤 ตามตัวอักษร (A-Z / ก-ฮ)</option>
         </select>
@@ -442,24 +776,61 @@
 
     <!-- Admin Panel -->
     <div id="admin-view" class="admin-panel">
+        <!-- Mini Dashboard KPI -->
+        <div class="kpi-grid" id="admin-kpi-grid"></div>
+
+        <!-- Toggleable Stats Panel -->
+        <div id="stats-panel" class="stats-panel">
+            <div class="stats-grid">
+                <div>
+                    <h3>🏆 Top 5 ลิงก์ยอดนิยม</h3>
+                    <div id="stats-top-links"></div>
+                </div>
+                <div>
+                    <h3>📊 ยอดคลิกแยกตามหมวดหมู่</h3>
+                    <div id="stats-by-cat"></div>
+                </div>
+            </div>
+        </div>
+
         <div class="admin-toolbar">
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button class="btn-action" style="background:#10b981; font-size:15px;" onclick="startAddInline()">➕ เพิ่มลิงก์ใหม่</button>
-                <button class="btn-action" style="background:#6366f1; font-size:15px;" onclick="showCategoryManager()">⚙️ จัดการรายการหมวดหมู่</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-action" style="background:#10b981;" onclick="openLinkModal()">➕ เพิ่มลิงก์ใหม่</button>
+                <button class="btn-action" style="background:#6366f1;" onclick="toggleStatsPanel()">📊 สถิติ</button>
+                <button class="btn-action" style="background:#f59e0b;" onclick="showAnnouncementManager()">📢 ประกาศ</button>
+                <button class="btn-action" style="background:#0284c7;" onclick="showExportImportModal()">💾 สำรอง / นำเข้า</button>
+                <button class="btn-action" style="background:#475569;" onclick="showAuditLogs()">📜 ประวัติ</button>
             </div>
             <div id="admin-stats" class="admin-stats"></div>
         </div>
+
+        <!-- Admin Search & Filters -->
+        <div class="admin-filters">
+            <input type="text" id="admin-search-input" placeholder="🔍 ค้นหาชื่อเว็บ, URL หรือรายละเอียดในตาราง..." oninput="renderAdminTable()">
+            <select id="admin-cat-filter" onchange="renderAdminTable()"></select>
+            <select id="admin-status-filter" onchange="renderAdminTable()">
+                <option value="all">ทุกสถานะ</option>
+                <option value="active">✅ กำลังเผยแพร่จริง</option>
+                <option value="unpublished">🚫 ไม่เผยแพร่</option>
+                <option value="scheduled">⏳ รอถึงวันเริ่ม</option>
+                <option value="expired">⌛ หมดเขตแล้ว</option>
+                <option value="pinned">📌 ปักหมุดเท่านั้น</option>
+            </select>
+        </div>
+
         <div class="table-responsive">
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 65px; text-align:center;">ไอคอน</th>
-                        <th style="width: 18%;">ชื่อเว็บ</th>
-                        <th style="width: 22%;">URL</th>
-                        <th style="width: 13%;">หมวดหมู่</th>
-                        <th style="width: 18%;">รายละเอียด</th>
-                        <th style="width: 125px; text-align: center;">สถานะ</th>
-                        <th style="width: 120px; text-align: center;">จัดการ</th>
+                        <th style="width: 78px; text-align:center;">ลำดับ</th>
+                        <th style="width: 55px; text-align:center;">ไอคอน</th>
+                        <th style="width: 22%;">ชื่อเว็บ / รายละเอียด</th>
+                        <th style="width: 18%;">URL</th>
+                        <th style="width: 12%;">หมวดหมู่</th>
+                        <th style="width: 115px; text-align:center;">ปักหมุด / ป้าย</th>
+                        <th style="width: 140px; text-align:center;">สถานะ / กำหนดการ</th>
+                        <th style="width: 65px; text-align:center;">คลิก</th>
+                        <th style="width: 110px; text-align:center;">จัดการ</th>
                     </tr>
                 </thead>
                 <tbody id="admin-table-body"></tbody>
@@ -470,42 +841,28 @@
 
 <div class="footer">พัฒนาโดย นายวีระยุทธ ประชุมรักษ์</div>
 
-<!-- Emoji Picker Modal/Popup -->
-<div id="emoji-picker" class="emoji-picker-box">
-    <span onclick="selectEmoji('🌐')">🌐</span><span onclick="selectEmoji('📱')">📱</span>
-    <span onclick="selectEmoji('💻')">💻</span><span onclick="selectEmoji('🔍')">🔍</span>
-    <span onclick="selectEmoji('⚙️')">⚙️</span><span onclick="selectEmoji('🚀')">🚀</span>
-    <span onclick="selectEmoji('⚖️')">⚖️</span><span onclick="selectEmoji('🏛️')">🏛️</span>
-    <span onclick="selectEmoji('📜')">📜</span><span onclick="selectEmoji('👨‍⚖️')">👨‍⚖️</span>
-    <span onclick="selectEmoji('📁')">📁</span><span onclick="selectEmoji('🛡️')">🛡️</span>
-    <span onclick="selectEmoji('📝')">📝</span><span onclick="selectEmoji('📊')">📊</span>
-    <span onclick="selectEmoji('📧')">📧</span><span onclick="selectEmoji('📅')">📅</span>
-    <span onclick="selectEmoji('💼')">💼</span><span onclick="selectEmoji('📌')">📌</span>
-    <span onclick="selectEmoji('🗑️')">🗑️</span><span onclick="selectEmoji('💡')">💡</span>
-    <span onclick="selectEmoji('🔑')">🔑</span><span onclick="selectEmoji('🔒')">🔒</span>
-    <span onclick="selectEmoji('💬')">💬</span><span onclick="selectEmoji('📞')">📞</span>
-    <span onclick="selectEmoji('📷')">📷</span><span onclick="selectEmoji('🎵')">🎵</span>
-    <span onclick="selectEmoji('🎬')">🎬</span><span onclick="selectEmoji('🎨')">🎨</span>
-    <span onclick="selectEmoji('🛒')">🛒</span><span onclick="selectEmoji('💰')">💰</span>
-    <span onclick="selectEmoji('💳')">💳</span><span onclick="selectEmoji('✈️')">✈️</span>
-    <span onclick="selectEmoji('🌍')">🌍</span><span onclick="selectEmoji('⭐')">⭐</span>
-    <span onclick="selectEmoji('❤️')">❤️</span><span onclick="selectEmoji('🔥')">🔥</span>
-    <span onclick="selectEmoji('✅')">✅</span><span onclick="selectEmoji('⚠️')">⚠️</span>
-</div>
-
 <script>
     // ⚠️ Google Apps Script Web App URL
     const API_URL = 'https://script.google.com/macros/s/AKfycbw0v5zQKn6xymcTPGxh6P6J_rS0aYjVVxCe3VcwC-f1YnY_etWXqJ8Ryx6ni8tHnkk/exec';
 
+    const EMOJI_LIST = [
+        '🌐','📱','💻','🔍','⚙️','🚀','⚖️','🏛️',
+        '📜','👨‍⚖️','📁','🛡️','📝','📊','📧','📅',
+        '💼','📌','🗑️','💡','🔑','🔒','💬','📞',
+        '📷','🎵','🎬','🎨','🛒','💰','💳','✈️',
+        '🌍','⭐','❤️','🔥','✅','⚠️','📢','🎁'
+    ];
+
     let globalData = [];
     let globalCategories = [];
+    let globalAnnouncement = { enabled: false, text: '', type: 'info' };
+    let serverTodayStr = '';
     let isAdmin = false;
+    let isPreviewMode = false;
     let adminToken = '';
     let currentUsername = '';
     let currentCategory = 'ทั้งหมด';
-    
-    let editingItemId = null;
-    let editDataTemp = {};
+    let favoriteIds = new Set();
 
     // 🛡️ ป้องกัน XSS (Cross-Site Scripting)
     function escapeHTML(str) {
@@ -518,31 +875,66 @@
             .replace(/'/g, '&#039;');
     }
 
-    // 🛡️ ตรวจสอบ URL เพื่อป้องกัน javascript: pseudo-protocol
+    // 🛡️ ตรวจสอบ URL เพื่อป้องกัน javascript: / data: pseudo-protocol
     function sanitizeUrl(url) {
         if (!url) return '#';
         const trimmed = String(url).trim();
-        if (/^(javascript|data):/i.test(trimmed)) {
+        if (/^(javascript|data|vbscript):/i.test(trimmed)) {
             return '#';
         }
         return trimmed;
     }
 
-    // ดึง Favicon URL อัตโนมัติจาก Domain
     function getFaviconUrl(url) {
         try {
             const domain = new URL(url).hostname;
             return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-        } catch(e) {
+        } catch (e) {
             return null;
         }
+    }
+
+    function getTodayStr() {
+        if (serverTodayStr) return serverTodayStr;
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function getScheduleState(item) {
+        const status = item.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
+        if (status !== 'เผยแพร่') return 'unpublished';
+        const today = getTodayStr();
+        if (item.startDate && today < item.startDate) return 'scheduled';
+        if (item.endDate && today > item.endDate) return 'expired';
+        return 'active';
+    }
+
+    function isItemActiveForPublic(item) {
+        return getScheduleState(item) === 'active';
+    }
+
+    function loadFavorites() {
+        try {
+            const raw = localStorage.getItem('favoriteLinks');
+            const arr = raw ? JSON.parse(raw) : [];
+            favoriteIds = new Set(Array.isArray(arr) ? arr.map(String) : []);
+        } catch (e) {
+            favoriteIds = new Set();
+        }
+    }
+
+    function saveFavorites() {
+        try {
+            localStorage.setItem('favoriteLinks', JSON.stringify(Array.from(favoriteIds)));
+        } catch (e) {}
     }
 
     window.onload = function() {
         const savedTheme = localStorage.getItem('theme') || 'light';
         document.body.setAttribute('data-theme', savedTheme);
+        loadFavorites();
 
-        // ตรวจสอบ Session เดิมที่อาจยังค้างอยู่ใน sessionStorage
         const savedToken = sessionStorage.getItem('adminToken');
         const savedUser = sessionStorage.getItem('adminUser');
         if (savedToken && savedUser) {
@@ -561,9 +953,10 @@
 
         return request
             .then(response => {
-                if(response.status === 'success') {
+                if (response.status === 'success') {
                     if (isAdmin && response.isAdmin === false) {
                         isAdmin = false;
+                        isPreviewMode = false;
                         adminToken = '';
                         currentUsername = '';
                         sessionStorage.removeItem('adminToken');
@@ -571,7 +964,12 @@
                     }
                     globalData = response.data || [];
                     globalCategories = response.categories || ['ทั่วไป'];
+                    globalAnnouncement = response.announcement || { enabled: false, text: '', type: 'info' };
+                    if (response.serverDate) serverTodayStr = response.serverDate;
+
+                    renderAnnouncement();
                     renderCategories();
+                    populateAdminCategoryFilter();
                     renderUI();
                 } else {
                     Swal.fire({icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: response.message});
@@ -598,22 +996,60 @@
         const newTheme = currentTheme === 'light' ? 'dark' : 'light';
         document.body.setAttribute('data-theme', newTheme);
         localStorage.setItem('theme', newTheme);
-        if (!isAdmin) filterLinks();
+        if (!isAdmin || isPreviewMode) filterLinks();
+    }
+
+    function renderAnnouncement() {
+        const banner = document.getElementById('announcement-banner');
+        const textEl = document.getElementById('announcement-text');
+        const iconEl = document.getElementById('announcement-icon');
+        const text = (globalAnnouncement.text || '').trim();
+
+        if (!globalAnnouncement.enabled || !text) {
+            banner.style.display = 'none';
+            return;
+        }
+        const dismissed = sessionStorage.getItem('dismissedAnnouncement');
+        if (dismissed === text) {
+            banner.style.display = 'none';
+            return;
+        }
+
+        const type = ['info', 'warning', 'danger', 'success'].includes(globalAnnouncement.type)
+            ? globalAnnouncement.type
+            : 'info';
+        const icons = { info: '📢', warning: '⚠️', danger: '🚨', success: '✅' };
+
+        banner.className = `announcement-banner type-${type}`;
+        iconEl.innerText = icons[type];
+        textEl.innerText = text;
+        banner.style.display = 'flex';
+    }
+
+    function dismissAnnouncement() {
+        const text = (globalAnnouncement.text || '').trim();
+        if (text) sessionStorage.setItem('dismissedAnnouncement', text);
+        document.getElementById('announcement-banner').style.display = 'none';
     }
 
     function renderCategories() {
         const container = document.getElementById('category-filter');
-        let html = `<button class="cat-btn ${currentCategory === 'ทั้งหมด' ? 'active' : ''}" onclick="filterByCategory('ทั้งหมด')">ทั้งหมด</button>`;
-        
+        const activePublicItems = globalData.filter(isItemActiveForPublic);
+        const favCount = activePublicItems.filter(item => favoriteIds.has(item.id)).length;
+
+        let html = `<button class="cat-btn ${currentCategory === 'ทั้งหมด' ? 'active' : ''}" onclick="filterByCategory('${encodeURIComponent('ทั้งหมด')}')">ทั้งหมด</button>`;
+        html += `<button class="cat-btn fav-tab ${currentCategory === '__FAV__' ? 'active' : ''}" onclick="filterByCategory('${encodeURIComponent('__FAV__')}')">⭐ รายการโปรด (${favCount})</button>`;
+
         globalCategories.forEach(cat => {
             const safeCat = escapeHTML(cat);
-            html += `<button class="cat-btn ${currentCategory === cat ? 'active' : ''}" onclick="filterByCategory('${safeCat}')">${safeCat}</button>`;
+            const encoded = encodeURIComponent(cat);
+            html += `<button class="cat-btn ${currentCategory === cat ? 'active' : ''}" onclick="filterByCategory('${encoded}')">${safeCat}</button>`;
         });
         container.innerHTML = html;
     }
 
-    function filterByCategory(cat) {
-        currentCategory = cat;
+    function filterByCategory(encodedCat) {
+        currentCategory = decodeURIComponent(encodedCat);
         renderCategories();
         filterLinks();
     }
@@ -622,29 +1058,49 @@
         const input = document.getElementById('search-input').value.toLowerCase().trim();
         const sortType = document.getElementById('sort-select').value;
 
-        const publicData = globalData.filter(item => (item.status || 'เผยแพร่') === 'เผยแพร่');
+        const publicData = globalData.filter(isItemActiveForPublic);
 
         let filtered = publicData.filter(item => {
-            const matchText = (item.name && item.name.toLowerCase().includes(input)) || 
-                              (item.desc && item.desc.toLowerCase().includes(input));
-            const matchCat = currentCategory === 'ทั้งหมด' || item.category === currentCategory;
+            const matchText = (item.name && item.name.toLowerCase().includes(input)) ||
+                              (item.desc && item.desc.toLowerCase().includes(input)) ||
+                              (item.category && item.category.toLowerCase().includes(input));
+            let matchCat = true;
+            if (currentCategory === '__FAV__') {
+                matchCat = favoriteIds.has(item.id);
+            } else if (currentCategory !== 'ทั้งหมด') {
+                matchCat = item.category === currentCategory;
+            }
             return matchText && matchCat;
         });
 
-        // จัดเรียงข้อมูล (Sorting)
         if (sortType === 'clicks') {
             filtered.sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
         } else if (sortType === 'name') {
             filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'));
+        } else {
+            filtered.sort((a, b) => {
+                if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+                return (a.sortOrder || 0) - (b.sortOrder || 0);
+            });
         }
 
         renderPublicCards(filtered, publicData.length);
     }
 
+    function togglePreviewMode() {
+        if (!isAdmin) return;
+        isPreviewMode = !isPreviewMode;
+        renderUI();
+    }
+
     function renderUI() {
         const publicView = document.getElementById('public-view');
         const adminView = document.getElementById('admin-view');
+        const heroBanner = document.getElementById('hero-banner');
+        const previewBanner = document.getElementById('preview-banner');
         const btnLogin = document.getElementById('btn-login');
+        const btnPreview = document.getElementById('btn-preview');
+        const btnAdmins = document.getElementById('btn-admins');
         const btnProfile = document.getElementById('btn-profile');
         const btnCatManage = document.getElementById('btn-cat-manage');
         const btnLogout = document.getElementById('btn-logout');
@@ -653,42 +1109,170 @@
         const catArea = document.getElementById('category-filter');
         const statusBar = document.getElementById('status-bar');
 
-        if(isAdmin) {
+        if (isAdmin && !isPreviewMode) {
             publicView.style.display = 'none';
             searchArea.style.display = 'none';
             catArea.style.display = 'none';
             statusBar.style.display = 'none';
             adminView.style.display = 'block';
+            heroBanner.classList.add('wide');
+            previewBanner.style.display = 'none';
             btnLogin.style.display = 'none';
             btnShortcut.style.display = 'none';
+            btnPreview.style.display = 'inline-block';
             btnCatManage.style.display = 'inline-block';
+            btnAdmins.style.display = 'inline-block';
             btnProfile.style.display = 'inline-block';
             btnLogout.style.display = 'inline-block';
-            editingItemId = null;
-            renderAdminTable(); 
+            renderAdminDashboard();
+            renderAdminTable();
         } else {
             publicView.style.display = 'grid';
             searchArea.style.display = 'flex';
             catArea.style.display = 'flex';
             statusBar.style.display = 'flex';
             adminView.style.display = 'none';
-            btnLogin.style.display = 'inline-block';
-            btnShortcut.style.display = 'inline-block';
+            heroBanner.classList.remove('wide');
+            previewBanner.style.display = (isAdmin && isPreviewMode) ? 'flex' : 'none';
+            btnLogin.style.display = isAdmin ? 'none' : 'inline-block';
+            btnShortcut.style.display = isAdmin ? 'none' : 'inline-block';
+            btnPreview.style.display = 'none';
             btnCatManage.style.display = 'none';
-            btnProfile.style.display = 'none';
-            btnLogout.style.display = 'none';
+            btnAdmins.style.display = 'none';
+            btnProfile.style.display = isAdmin ? 'inline-block' : 'none';
+            btnLogout.style.display = isAdmin ? 'inline-block' : 'none';
+            renderCategories();
             filterLinks();
         }
     }
 
     function trackClick(id, url) {
-        // บันทึกคลิกโดยส่ง ID ไปยัง API
         fetch(`${API_URL}?action=clickLink&id=${encodeURIComponent(id)}`).catch(() => {});
         window.open(sanitizeUrl(url), '_blank', 'noopener,noreferrer');
     }
 
+    function toggleFavorite(event, encodedId) {
+        event.stopPropagation();
+        const id = decodeURIComponent(encodedId);
+        if (favoriteIds.has(id)) {
+            favoriteIds.delete(id);
+        } else {
+            favoriteIds.add(id);
+        }
+        saveFavorites();
+        renderCategories();
+        filterLinks();
+    }
+
+    function copyLinkUrl(event, encodedUrl) {
+        event.stopPropagation();
+        const url = decodeURIComponent(encodedUrl);
+        const onSuccess = () => Swal.fire({ icon: 'success', title: 'คัดลอกลิงก์แล้ว!', text: url, timer: 1300, showConfirmButton: false });
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(onSuccess).catch(() => fallbackCopy(url, onSuccess));
+        } else {
+            fallbackCopy(url, onSuccess);
+        }
+    }
+
+    function fallbackCopy(text, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        if (cb) cb();
+    }
+
+    function showQrModal(event, encodedName, encodedUrl) {
+        event.stopPropagation();
+        const name = decodeURIComponent(encodedName);
+        const url = sanitizeUrl(decodeURIComponent(encodedUrl));
+
+        Swal.fire({
+            title: `📱 QR Code: ${escapeHTML(name)}`,
+            html: `
+                <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+                    <div id="qr-render-box" style="padding:12px; background:#ffffff; border-radius:12px; border:1px solid #e2e8f0;"></div>
+                    <div style="font-size:12.5px; color:#64748b; word-break:break-all; max-width:100%;">${escapeHTML(url)}</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                        <button type="button" id="qr-copy-btn" class="swal2-confirm swal2-styled" style="background:#0ea5e9; margin:0;">📋 คัดลอก URL</button>
+                        <button type="button" id="qr-dl-btn" class="swal2-confirm swal2-styled" style="background:#10b981; margin:0;">💾 ดาวน์โหลด PNG</button>
+                    </div>
+                </div>
+            `,
+            showConfirmButton: true,
+            confirmButtonText: 'ปิด',
+            confirmButtonColor: '#64748b',
+            didOpen: () => {
+                const box = document.getElementById('qr-render-box');
+                let canvasEl = null;
+                if (typeof qrcode === 'function') {
+                    try {
+                        const qr = qrcode(0, 'M');
+                        qr.addData(url);
+                        qr.make();
+                        const count = qr.getModuleCount();
+                        const cellSize = Math.max(4, Math.floor(200 / count));
+                        const margin = 12;
+                        const size = count * cellSize + margin * 2;
+                        canvasEl = document.createElement('canvas');
+                        canvasEl.width = size;
+                        canvasEl.height = size;
+                        const ctx = canvasEl.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, size, size);
+                        ctx.fillStyle = '#0f172a';
+                        for (let r = 0; r < count; r++) {
+                            for (let c = 0; c < count; c++) {
+                                if (qr.isDark(r, c)) {
+                                    ctx.fillRect(margin + c * cellSize, margin + r * cellSize, cellSize, cellSize);
+                                }
+                            }
+                        }
+                        box.appendChild(canvasEl);
+                    } catch (e) {
+                        canvasEl = null;
+                    }
+                }
+                if (!canvasEl) {
+                    const img = document.createElement('img');
+                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+                    img.alt = 'QR Code';
+                    img.style.width = '200px';
+                    img.style.height = '200px';
+                    box.appendChild(img);
+                }
+
+                document.getElementById('qr-copy-btn').onclick = () => {
+                    copyLinkUrl({ stopPropagation() {} }, encodeURIComponent(url));
+                };
+                const dlBtn = document.getElementById('qr-dl-btn');
+                if (canvasEl) {
+                    dlBtn.onclick = () => {
+                        const a = document.createElement('a');
+                        a.href = canvasEl.toDataURL('image/png');
+                        a.download = `qr-${name.replace(/[^a-zA-Z0-9ก-๙_-]/g, '_') || 'link'}.png`;
+                        a.click();
+                    };
+                } else {
+                    dlBtn.style.display = 'none';
+                }
+            }
+        });
+    }
+
+    function getBadgeClass(badge) {
+        if (badge === 'NEW') return 'badge-new';
+        if (badge === 'แนะนำ') return 'badge-rec';
+        return 'badge-urgent';
+    }
+
     function renderPublicCards(dataToRender = globalData, totalPublicCount = dataToRender.length) {
-        const container = document.getElementById('public-view'); 
+        const container = document.getElementById('public-view');
         const itemsCount = document.getElementById('items-count');
         container.innerHTML = '';
 
@@ -698,7 +1282,10 @@
         const isDark = document.body.getAttribute('data-theme') === 'dark';
 
         if (dataToRender.length === 0) {
-            container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding:50px 20px; color:var(--text-sub); font-size:16px;">❌ ไม่พบข้อมูลที่ตรงกับคำค้นหา</div>';
+            const msg = currentCategory === '__FAV__'
+                ? '⭐ ยังไม่มีรายการโปรด — กดปุ่ม ☆ บนการ์ดเพื่อบันทึกลิงก์ที่ใช้บ่อย'
+                : '❌ ไม่พบข้อมูลที่ตรงกับคำค้นหา';
+            container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:50px 20px; color:var(--text-sub); font-size:16px;">${msg}</div>`;
             return;
         }
 
@@ -708,9 +1295,11 @@
             const safeDesc = escapeHTML(row.desc || '');
             const safeCategory = escapeHTML(row.category || 'ทั่วไป');
             const safeUrl = sanitizeUrl(row.url);
-            const safeId = escapeHTML(row.id);
+            const encodedId = encodeURIComponent(row.id);
+            const encodedName = encodeURIComponent(row.name || 'ลิงก์');
+            const encodedUrl = encodeURIComponent(safeUrl);
+            const isFav = favoriteIds.has(row.id);
 
-            // แสดงไอคอน: ตรวจสอบว่าเป็น Image URL หรือ Emoji
             let iconHtml = '';
             const isImageUrl = row.icon && (row.icon.startsWith('http://') || row.icon.startsWith('https://'));
             if (isImageUrl) {
@@ -718,176 +1307,415 @@
             } else if (row.icon && row.icon.trim()) {
                 iconHtml = `<span class="icon">${escapeHTML(row.icon)}</span>`;
             } else {
-                // Fallback อัตโนมัติเป็น Favicon ของเว็บ
                 const favicon = getFaviconUrl(row.url);
                 iconHtml = favicon ? `<img src="${favicon}" alt="favicon" class="icon-img" onerror="this.outerHTML='<span class=\\'icon\\'>🌐</span>'">` : `<span class="icon">🌐</span>`;
             }
 
+            const topBadges = [];
+            if (row.pinned) topBadges.push('<span class="pin-badge">📌 ปักหมุด</span>');
+            if (row.badge) topBadges.push(`<span class="label-badge ${getBadgeClass(row.badge)}">${escapeHTML(row.badge)}</span>`);
+
             container.innerHTML += `
-                <div class="card" style="background-color: ${bgColor}; cursor:pointer;" onclick="trackClick('${safeId}', '${safeUrl}')">
+                <div class="card ${row.pinned ? 'pinned-card' : ''}" style="background-color: ${bgColor}; cursor:pointer;" onclick="trackClick('${escapeHTML(row.id)}', '${escapeHTML(safeUrl)}')">
+                    <div class="card-top-badges">${topBadges.join('')}</div>
                     <span class="clicks-badge">👁️ ${row.clicks || 0}</span>
                     <div class="icon-wrapper">${iconHtml}</div>
                     <div class="title">${safeName}</div>
                     <div class="desc">${safeDesc}</div>
                     <div class="cat-badge">${safeCategory}</div>
+                    <div class="card-actions">
+                        <button class="card-action-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFavorite(event, '${encodedId}')" title="รายการโปรด">${isFav ? '⭐ โปรด' : '☆ โปรด'}</button>
+                        <button class="card-action-btn" onclick="copyLinkUrl(event, '${encodedUrl}')" title="คัดลอกลิงก์">📋 คัดลอก</button>
+                        <button class="card-action-btn" onclick="showQrModal(event, '${encodedName}', '${encodedUrl}')" title="แสดง QR Code">📱 QR</button>
+                    </div>
                 </div>`;
         });
     }
 
+    // ==========================================
+    // Admin Dashboard, Stats & Filters
+    // ==========================================
+    function renderAdminDashboard() {
+        const kpiGrid = document.getElementById('admin-kpi-grid');
+        let activeCount = 0;
+        let hiddenCount = 0;
+        let totalClicks = 0;
+
+        globalData.forEach(item => {
+            totalClicks += (Number(item.clicks) || 0);
+            if (isItemActiveForPublic(item)) activeCount++;
+            else hiddenCount++;
+        });
+
+        kpiGrid.innerHTML = `
+            <div class="kpi-card">
+                <span class="kpi-label">🔗 ลิงก์ทั้งหมด</span>
+                <span class="kpi-value">${globalData.length}</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">✅ กำลังเผยแพร่จริง</span>
+                <span class="kpi-value" style="color:#10b981;">${activeCount}</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">🚫 ไม่เผยแพร่ / นอกกำหนด</span>
+                <span class="kpi-value" style="color:#ef4444;">${hiddenCount}</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">🔥 ยอดคลิกรวมทั้งหมด</span>
+                <span class="kpi-value" style="color:#3b82f6;">${totalClicks.toLocaleString()}</span>
+            </div>
+        `;
+
+        // Top 5 links
+        const topLinks = [...globalData].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 5);
+        const maxLinkClick = Math.max(...topLinks.map(l => l.clicks || 0), 1);
+        document.getElementById('stats-top-links').innerHTML = topLinks.length
+            ? topLinks.map((l, idx) => {
+                const pct = Math.round(((l.clicks || 0) / maxLinkClick) * 100);
+                return `
+                    <div class="stat-bar-row">
+                        <div class="stat-bar-meta">
+                            <span>${idx + 1}. ${escapeHTML(l.name)}</span>
+                            <b>${(l.clicks || 0).toLocaleString()} คลิก</b>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+                    </div>`;
+            }).join('')
+            : '<div style="color:var(--text-sub); font-size:13px;">ยังไม่มีข้อมูล</div>';
+
+        // Clicks by category
+        const catTotals = {};
+        globalData.forEach(item => {
+            const cat = item.category || 'ทั่วไป';
+            catTotals[cat] = (catTotals[cat] || 0) + (Number(item.clicks) || 0);
+        });
+        const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+        const maxCatClick = Math.max(...catEntries.map(e => e[1]), 1);
+        document.getElementById('stats-by-cat').innerHTML = catEntries.length
+            ? catEntries.map(([cat, count]) => {
+                const pct = Math.round((count / maxCatClick) * 100);
+                return `
+                    <div class="stat-bar-row">
+                        <div class="stat-bar-meta">
+                            <span>${escapeHTML(cat)}</span>
+                            <b>${count.toLocaleString()} คลิก</b>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%; background:linear-gradient(90deg, #10b981, #0ea5e9);"></div></div>
+                    </div>`;
+            }).join('')
+            : '<div style="color:var(--text-sub); font-size:13px;">ยังไม่มีข้อมูล</div>';
+    }
+
+    function toggleStatsPanel() {
+        const panel = document.getElementById('stats-panel');
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function populateAdminCategoryFilter() {
+        const sel = document.getElementById('admin-cat-filter');
+        if (!sel) return;
+        const prev = sel.value || 'ทั้งหมด';
+        let html = `<option value="ทั้งหมด">ทุกหมวดหมู่</option>`;
+        globalCategories.forEach(cat => {
+            html += `<option value="${escapeHTML(cat)}">${escapeHTML(cat)}</option>`;
+        });
+        sel.innerHTML = html;
+        sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'ทั้งหมด';
+    }
+
     function renderAdminTable() {
-        const tbody = document.getElementById('admin-table-body'); 
+        const tbody = document.getElementById('admin-table-body');
         const adminStats = document.getElementById('admin-stats');
+        const searchVal = (document.getElementById('admin-search-input')?.value || '').toLowerCase().trim();
+        const catFilter = document.getElementById('admin-cat-filter')?.value || 'ทั้งหมด';
+        const statusFilter = document.getElementById('admin-status-filter')?.value || 'all';
+        const isFiltered = Boolean(searchVal || catFilter !== 'ทั้งหมด' || statusFilter !== 'all');
+
         tbody.innerHTML = '';
 
-        const publishedCount = globalData.filter(item => (item.status || 'เผยแพร่') === 'เผยแพร่').length;
-        const unpublishedCount = globalData.length - publishedCount;
+        const filtered = globalData.filter(item => {
+            const matchText = !searchVal ||
+                (item.name && item.name.toLowerCase().includes(searchVal)) ||
+                (item.url && item.url.toLowerCase().includes(searchVal)) ||
+                (item.desc && item.desc.toLowerCase().includes(searchVal));
+            const matchCat = catFilter === 'ทั้งหมด' || item.category === catFilter;
+            const sched = getScheduleState(item);
+            let matchStatus = true;
+            if (statusFilter === 'active') matchStatus = sched === 'active';
+            else if (statusFilter === 'unpublished') matchStatus = sched === 'unpublished';
+            else if (statusFilter === 'scheduled') matchStatus = sched === 'scheduled';
+            else if (statusFilter === 'expired') matchStatus = sched === 'expired';
+            else if (statusFilter === 'pinned') matchStatus = Boolean(item.pinned);
+            return matchText && matchCat && matchStatus;
+        });
+
         if (adminStats) {
-            adminStats.innerText = `ทั้งหมด ${globalData.length} รายการ • เผยแพร่ ${publishedCount} • ไม่เผยแพร่ ${unpublishedCount}`;
+            adminStats.innerText = isFiltered
+                ? `แสดง ${filtered.length} จากทั้งหมด ${globalData.length} รายการ`
+                : `ทั้งหมด ${globalData.length} รายการ`;
         }
 
-        if (editingItemId === 'new') {
-            tbody.innerHTML += createInlineFormHTML('new', editDataTemp);
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-sub);">ไม่พบรายการที่ตรงกับเงื่อนไข</td></tr>`;
+            return;
         }
 
-        globalData.forEach((row) => {
-            if (editingItemId === row.id) {
-                tbody.innerHTML += createInlineFormHTML(row.id, row);
-            } else {
-                const safeUrl = sanitizeUrl(row.url);
-                const urlDisplay = row.url.length > 35 ? escapeHTML(row.url.substring(0, 35)) + '...' : escapeHTML(row.url);
-                const safeName = escapeHTML(row.name);
-                const safeDesc = escapeHTML(row.desc || '');
-                const safeCat = escapeHTML(row.category || 'ทั่วไป');
-                const safeId = escapeHTML(row.id);
-                const status = row.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
-                const isPublished = status === 'เผยแพร่';
+        filtered.forEach((row, index) => {
+            const safeUrl = sanitizeUrl(row.url);
+            const urlDisplay = row.url.length > 32 ? escapeHTML(row.url.substring(0, 32)) + '...' : escapeHTML(row.url);
+            const safeName = escapeHTML(row.name);
+            const safeDesc = escapeHTML(row.desc || '');
+            const safeCat = escapeHTML(row.category || 'ทั่วไป');
+            const encodedId = encodeURIComponent(row.id);
+            const status = row.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
+            const isPublished = status === 'เผยแพร่';
+            const sched = getScheduleState(row);
 
-                tbody.innerHTML += `
-                    <tr class="${isPublished ? '' : 'row-unpublished'}">
-                        <td style="font-size:24px; text-align:center;">${escapeHTML(row.icon || '🌐')}</td>
-                        <td style="font-weight:600; color:var(--text-main);">${safeName}</td>
-                        <td style="font-size:13.5px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#3b82f6; text-decoration:none;">${urlDisplay}</a></td>
-                        <td><span style="background:rgba(59,130,246,0.1); color:#3b82f6; padding:3px 10px; border-radius:6px; font-size:13px; font-weight:600;">${safeCat}</span></td>
-                        <td style="color:var(--text-sub); font-size:13.5px;">${safeDesc}</td>
-                        <td style="text-align: center;">
-                            <button class="status-pill ${isPublished ? 'published' : 'unpublished'}" onclick="toggleLinkStatus('${safeId}', '${status}')" title="คลิกเพื่อสลับสถานะ เผยแพร่ / ไม่เผยแพร่">
-                                ${isPublished ? '✅ เผยแพร่' : '🚫 ไม่เผยแพร่'}
-                            </button>
-                        </td>
-                        <td style="text-align: center;">
-                            <button style="background:#ffc107; color:black; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; margin-right:4px; font-weight:600;" onclick="startEditInline('${safeId}')" title="แก้ไข">✏️</button>
-                            <button style="background:#dc3545; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;" onclick="deleteLink('${safeId}')" title="ลบ">🗑️</button>
-                        </td>
-                    </tr>`;
+            let schedBadge = '';
+            if (sched === 'scheduled') {
+                schedBadge = `<div class="schedule-hint scheduled">⏳ รอเริ่ม ${escapeHTML(row.startDate)}</div>`;
+            } else if (sched === 'expired') {
+                schedBadge = `<div class="schedule-hint expired">⌛ หมดเขต ${escapeHTML(row.endDate)}</div>`;
+            } else if (row.startDate || row.endDate) {
+                const rangeText = `${row.startDate || '...'} ถึง ${row.endDate || '...'}`;
+                schedBadge = `<div class="schedule-hint active-window">🗓️ ${escapeHTML(rangeText)}</div>`;
             }
+
+            let iconCell = escapeHTML(row.icon || '🌐');
+            if (row.icon && (row.icon.startsWith('http://') || row.icon.startsWith('https://'))) {
+                iconCell = `<img src="${escapeHTML(row.icon)}" alt="icon" style="width:28px; height:28px; border-radius:6px; object-fit:contain;">`;
+            }
+
+            const disableReorderTitle = isFiltered ? 'ล้างตัวกรองก่อนจัดลำดับ' : 'เลื่อนลำดับ';
+
+            tbody.innerHTML += `
+                <tr class="${isPublished ? '' : 'row-unpublished'}">
+                    <td style="text-align:center;">
+                        <div class="reorder-group">
+                            <button class="reorder-btn" ${isFiltered || index === 0 ? 'disabled' : ''} onclick="moveLinkOrder('${encodedId}', -1)" title="${disableReorderTitle}">⬆️</button>
+                            <button class="reorder-btn" ${isFiltered || index === filtered.length - 1 ? 'disabled' : ''} onclick="moveLinkOrder('${encodedId}', 1)" title="${disableReorderTitle}">⬇️</button>
+                        </div>
+                    </td>
+                    <td style="font-size:22px; text-align:center;">${iconCell}</td>
+                    <td>
+                        <div style="font-weight:700; color:var(--text-main);">${safeName}</div>
+                        <div style="color:var(--text-sub); font-size:12.5px; margin-top:2px;">${safeDesc}</div>
+                    </td>
+                    <td style="font-size:13px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#3b82f6; text-decoration:none;">${urlDisplay}</a></td>
+                    <td><span style="background:rgba(59,130,246,0.1); color:#3b82f6; padding:3px 9px; border-radius:6px; font-size:12.5px; font-weight:600;">${safeCat}</span></td>
+                    <td style="text-align:center;">
+                        <button class="pin-toggle-btn ${row.pinned ? 'active' : ''}" onclick="toggleLinkPin('${encodedId}', ${Boolean(row.pinned)})" title="คลิกเพื่อสลับปักหมุด">
+                            ${row.pinned ? '📌 ปักหมุด' : '📍 ปกติ'}
+                        </button>
+                        ${row.badge ? `<span class="badge-chip ${getBadgeClass(row.badge)}">${escapeHTML(row.badge)}</span>` : ''}
+                    </td>
+                    <td style="text-align: center;">
+                        <button class="status-pill ${isPublished ? 'published' : 'unpublished'}" onclick="toggleLinkStatus('${encodedId}', '${encodeURIComponent(status)}')" title="คลิกเพื่อสลับสถานะ เผยแพร่ / ไม่เผยแพร่">
+                            ${isPublished ? '✅ เผยแพร่' : '🚫 ไม่เผยแพร่'}
+                        </button>
+                        ${schedBadge}
+                    </td>
+                    <td style="text-align:center; font-weight:600; color:var(--text-sub);">${(row.clicks || 0).toLocaleString()}</td>
+                    <td style="text-align: center; white-space:nowrap;">
+                        <button style="background:#ffc107; color:black; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; margin-right:4px; font-weight:600;" onclick="openLinkModal('${encodedId}')" title="แก้ไข">✏️</button>
+                        <button style="background:#dc3545; color:white; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; font-weight:600;" onclick="deleteLink('${encodedId}')" title="ลบ">🗑️</button>
+                    </td>
+                </tr>`;
         });
     }
 
-    function createInlineFormHTML(id, data) {
-        let catOptions = globalCategories.map(c => 
-            `<option value="${escapeHTML(c)}" ${data.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`
+    // ==========================================
+    // Admin Actions: Add/Edit Modal, Status, Pin, Reorder, Delete
+    // ==========================================
+    async function openLinkModal(encodedId) {
+        const id = encodedId ? decodeURIComponent(encodedId) : null;
+        const isEdit = Boolean(id);
+        const existing = isEdit ? (globalData.find(r => r.id === id) || {}) : {};
+
+        const catOptions = globalCategories.map(c =>
+            `<option value="${escapeHTML(c)}" ${(existing.category || globalCategories[0]) === c ? 'selected' : ''}>${escapeHTML(c)}</option>`
         ).join('');
-        const currentStatus = data.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
 
-        return `
-            <tr class="editing-row">
-                <td style="text-align:center;">
-                    <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
-                        <input type="text" id="inline-icon" class="inline-input" value="${escapeHTML(data.icon || '')}" placeholder="🌐" style="width: 45px; text-align:center; font-size:16px;">
-                        <button onclick="toggleEmojiPicker(event, 'inline-icon')" style="background:none; border:none; font-size:18px; cursor:pointer;" title="เลือก Emoji">➕</button>
+        const currentStatus = existing.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
+        const currentBadge = existing.badge || '';
+        const emojiHtml = EMOJI_LIST.map(em => `<span onclick="pickModalEmoji('${em}')">${em}</span>`).join('');
+
+        const { value: formData } = await Swal.fire({
+            title: isEdit ? '✏️ แก้ไขลิงก์' : '➕ เพิ่มลิงก์ใหม่',
+            width: '620px',
+            html: `
+                <div class="link-form-grid">
+                    <div class="link-form-field">
+                        <label>ชื่อเว็บ / โปรแกรม *</label>
+                        <input id="mf-name" type="text" value="${escapeHTML(existing.name || '')}" placeholder="เช่น ระบบแจ้งซ่อม">
                     </div>
-                </td>
-                <td><input type="text" id="inline-name" class="inline-input" value="${escapeHTML(data.name || '')}" placeholder="ชื่อโปรแกรม"></td>
-                <td><input type="text" id="inline-url" class="inline-input" value="${escapeHTML(data.url || '')}" placeholder="https://..."></td>
-                <td>
-                    <select id="inline-cat" class="inline-input">
-                        ${catOptions}
-                    </select>
-                </td>
-                <td><input type="text" id="inline-desc" class="inline-input" value="${escapeHTML(data.desc || '')}" placeholder="รายละเอียด"></td>
-                <td style="text-align:center;">
-                    <select id="inline-status" class="inline-input">
-                        <option value="เผยแพร่" ${currentStatus === 'เผยแพร่' ? 'selected' : ''}>เผยแพร่</option>
-                        <option value="ไม่เผยแพร่" ${currentStatus === 'ไม่เผยแพร่' ? 'selected' : ''}>ไม่เผยแพร่</option>
-                    </select>
-                </td>
-                <td style="text-align: center;">
-                    <button style="background:#10b981; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; margin-right:4px; font-weight:600;" onclick="saveInline('${escapeHTML(id)}')">💾</button>
-                    <button style="background:#64748b; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;" onclick="cancelInline()">❌</button>
-                </td>
-            </tr>`;
-    }
+                    <div class="link-form-field">
+                        <label>หมวดหมู่</label>
+                        <select id="mf-cat">${catOptions}</select>
+                    </div>
+                    <div class="link-form-field link-form-full">
+                        <label>URL ปลายทาง *</label>
+                        <input id="mf-url" type="url" value="${escapeHTML(existing.url || '')}" placeholder="https://...">
+                    </div>
+                    <div class="link-form-field link-form-full">
+                        <label>ไอคอน (Emoji หรือ URL รูปภาพ)</label>
+                        <div style="display:flex; gap:6px;">
+                            <input id="mf-icon" type="text" value="${escapeHTML(existing.icon || '🌐')}" placeholder="🌐 หรือ https://...">
+                            <button type="button" onclick="toggleModalEmojiGrid()" style="padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; cursor:pointer; font-size:16px;" title="เลือก Emoji">😀</button>
+                        </div>
+                        <div id="mf-emoji-grid" class="modal-emoji-grid">${emojiHtml}</div>
+                    </div>
+                    <div class="link-form-field">
+                        <label>สถานะการเผยแพร่</label>
+                        <select id="mf-status">
+                            <option value="เผยแพร่" ${currentStatus === 'เผยแพร่' ? 'selected' : ''}>✅ เผยแพร่</option>
+                            <option value="ไม่เผยแพร่" ${currentStatus === 'ไม่เผยแพร่' ? 'selected' : ''}>🚫 ไม่เผยแพร่</option>
+                        </select>
+                    </div>
+                    <div class="link-form-field">
+                        <label>ปักหมุด & ป้ายกำกับ</label>
+                        <div style="display:flex; gap:6px;">
+                            <select id="mf-pinned" style="flex:1;">
+                                <option value="false" ${!existing.pinned ? 'selected' : ''}>📍 ปกติ</option>
+                                <option value="true" ${existing.pinned ? 'selected' : ''}>📌 ปักหมุดบนสุด</option>
+                            </select>
+                            <select id="mf-badge" style="flex:1;">
+                                <option value="" ${currentBadge === '' ? 'selected' : ''}>ไม่มีป้าย</option>
+                                <option value="NEW" ${currentBadge === 'NEW' ? 'selected' : ''}>NEW</option>
+                                <option value="แนะนำ" ${currentBadge === 'แนะนำ' ? 'selected' : ''}>แนะนำ</option>
+                                <option value="ด่วน" ${currentBadge === 'ด่วน' ? 'selected' : ''}>ด่วน</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="link-form-field">
+                        <label>เริ่มเผยแพร่อัตโนมัติ (ไม่บังคับ)</label>
+                        <input id="mf-start" type="date" value="${escapeHTML(existing.startDate || '')}">
+                    </div>
+                    <div class="link-form-field">
+                        <label>สิ้นสุดเผยแพร่อัตโนมัติ (ไม่บังคับ)</label>
+                        <input id="mf-end" type="date" value="${escapeHTML(existing.endDate || '')}">
+                    </div>
+                    <div class="link-form-field link-form-full">
+                        <label>รายละเอียดเพิ่มเติม</label>
+                        <textarea id="mf-desc" rows="2" placeholder="คำอธิบายสั้นๆ...">${escapeHTML(existing.desc || '')}</textarea>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: '💾 บันทึก',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#10b981',
+            preConfirm: () => {
+                const name = document.getElementById('mf-name').value.trim();
+                const url = document.getElementById('mf-url').value.trim();
+                const icon = document.getElementById('mf-icon').value.trim() || '🌐';
+                const desc = document.getElementById('mf-desc').value.trim();
+                const category = document.getElementById('mf-cat').value;
+                const status = document.getElementById('mf-status').value;
+                const pinned = document.getElementById('mf-pinned').value === 'true';
+                const badge = document.getElementById('mf-badge').value;
+                const startDate = document.getElementById('mf-start').value;
+                const endDate = document.getElementById('mf-end').value;
 
-    function startAddInline() {
-        if(editingItemId) return Swal.fire({icon: 'warning', title: 'กรุณาบันทึกข้อมูลที่ค้างอยู่ก่อน'});
-        editingItemId = 'new';
-        editDataTemp = { name: '', url: '', icon: '', desc: '', category: globalCategories[0] || 'ทั่วไป', status: 'เผยแพร่' };
-        renderAdminTable();
-    }
-
-    function startEditInline(id) {
-        if(editingItemId) return Swal.fire({icon: 'warning', title: 'กรุณาบันทึกข้อมูลที่ค้างอยู่ก่อน'});
-        editingItemId = id;
-        const rowData = globalData.find(r => r.id === id);
-        editDataTemp = { ...(rowData || {}) };
-        renderAdminTable();
-    }
-
-    function cancelInline() {
-        editingItemId = null;
-        document.getElementById('emoji-picker').style.display = 'none';
-        renderAdminTable();
-    }
-
-    function saveInline(itemId) {
-        const name = document.getElementById('inline-name').value.trim(); 
-        const url = document.getElementById('inline-url').value.trim();
-        const icon = document.getElementById('inline-icon').value.trim(); 
-        const desc = document.getElementById('inline-desc').value.trim();
-        const category = document.getElementById('inline-cat').value;
-        const status = document.getElementById('inline-status').value;
-
-        if (!name || !url) return Swal.fire({icon: 'warning', title: 'กรุณากรอกชื่อและ URL ให้ครบถ้วน'});
-
-        editingItemId = null;
-        document.getElementById('emoji-picker').style.display = 'none';
-
-        Swal.fire({title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
-        
-        const payload = itemId === 'new' 
-            ? { action: 'addLink', name, url, icon, desc, category, status }
-            : { action: 'updateLink', id: itemId, name, url, icon, desc, category, status };
-
-        callApi(payload).then(res => {
-            if(res.status === 'success') {
-                reloadAfterSave('บันทึกสำเร็จ!');
-            } else {
-                Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message});
-                loadData();
+                if (!name || !url) {
+                    Swal.showValidationMessage('กรุณากรอกชื่อเว็บและ URL ให้ครบถ้วน');
+                    return false;
+                }
+                if (startDate && endDate && startDate > endDate) {
+                    Swal.showValidationMessage('วันเริ่มต้นต้องไม่มากกว่าวันสิ้นสุด');
+                    return false;
+                }
+                return { name, url, icon, desc, category, status, pinned, badge, startDate, endDate };
             }
-        }).catch(err => {
-            Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err});
         });
+
+        if (formData) {
+            Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const payload = isEdit
+                ? { action: 'updateLink', id, ...formData }
+                : { action: 'addLink', ...formData };
+            callApi(payload).then(res => {
+                if (res.status === 'success') {
+                    reloadAfterSave('บันทึกสำเร็จ!');
+                } else {
+                    Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message });
+                    loadData();
+                }
+            }).catch(err => {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+            });
+        }
     }
 
-    function toggleLinkStatus(id, currentStatus) {
-        if(editingItemId) return Swal.fire({icon: 'warning', title: 'กรุณาบันทึกข้อมูลที่ค้างอยู่ก่อน'});
+    function toggleModalEmojiGrid() {
+        const el = document.getElementById('mf-emoji-grid');
+        if (el) el.style.display = el.style.display === 'grid' ? 'none' : 'grid';
+    }
+
+    function pickModalEmoji(em) {
+        const input = document.getElementById('mf-icon');
+        if (input) input.value = em;
+        const grid = document.getElementById('mf-emoji-grid');
+        if (grid) grid.style.display = 'none';
+    }
+
+    function toggleLinkStatus(encodedId, encodedCurrentStatus) {
+        const id = decodeURIComponent(encodedId);
+        const currentStatus = decodeURIComponent(encodedCurrentStatus);
         const nextStatus = currentStatus === 'เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
-        Swal.fire({title: 'กำลังอัปเดตสถานะ...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
-        callApi({ action: 'updateLinkStatus', id: id, status: nextStatus }).then(res => {
+        Swal.fire({ title: 'กำลังอัปเดตสถานะ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi({ action: 'updateLinkStatus', id, status: nextStatus }).then(res => {
             if (res.status === 'success') {
                 reloadAfterSave(`เปลี่ยนสถานะเป็น "${nextStatus}" แล้ว`);
             } else {
-                Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message});
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message });
                 loadData();
             }
         }).catch(err => {
-            Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err});
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
         });
     }
 
-    function deleteLink(id) {
-        if(editingItemId) return Swal.fire({icon: 'warning', title: 'กรุณาบันทึกข้อมูลที่ค้างอยู่ก่อน'});
+    function toggleLinkPin(encodedId, currentPinned) {
+        const id = decodeURIComponent(encodedId);
+        const nextPinned = !currentPinned;
+        Swal.fire({ title: 'กำลังอัปเดตปักหมุด...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi({ action: 'updateLinkStatus', id, pinned: nextPinned }).then(res => {
+            if (res.status === 'success') {
+                reloadAfterSave(nextPinned ? 'ปักหมุดลิงก์แล้ว' : 'ยกเลิกปักหมุดแล้ว');
+            } else {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message });
+                loadData();
+            }
+        }).catch(err => {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+        });
+    }
+
+    function moveLinkOrder(encodedId, direction) {
+        const id = decodeURIComponent(encodedId);
+        const ids = globalData.map(item => item.id);
+        const idx = ids.indexOf(id);
+        const targetIdx = idx + direction;
+        if (idx === -1 || targetIdx < 0 || targetIdx >= ids.length) return;
+
+        [ids[idx], ids[targetIdx]] = [ids[targetIdx], ids[idx]];
+
+        Swal.fire({ title: 'กำลังบันทึกลำดับ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi({ action: 'reorderLinks', orderedIds: ids }).then(res => {
+            if (res.status === 'success') {
+                reloadAfterSave('อัปเดตลำดับแล้ว');
+            } else {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message });
+                loadData();
+            }
+        }).catch(err => {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+        });
+    }
+
+    function deleteLink(encodedId) {
+        const id = decodeURIComponent(encodedId);
         Swal.fire({ 
             title: 'ยืนยันการลบ?', 
             text: 'รายการนี้จะถูกลบออกจากฐานข้อมูลอย่างถาวร', 
@@ -899,9 +1727,9 @@
             cancelButtonText: 'ยกเลิก'
         }).then((result) => {
             if (result.isConfirmed) {
-                Swal.fire({title: 'กำลังลบ...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
-                callApi({ action: 'deleteLink', id: id }).then(res => {
-                    if(res.status === 'success') {
+                Swal.fire({title: 'กำลังลบ...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+                callApi({ action: 'deleteLink', id }).then(res => {
+                    if (res.status === 'success') {
                         reloadAfterSave('ลบข้อมูลแล้ว!');
                     } else {
                         Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message});
@@ -914,14 +1742,418 @@
         });
     }
 
-    // จัดการหมวดหมู่ (Category Management)
+    // ==========================================
+    // Announcement, Multi-Admin, Audit Logs, Export/Import
+    // ==========================================
+    async function showAnnouncementManager() {
+        const { value: formValues } = await Swal.fire({
+            title: '📢 จัดการแถบประกาศข่าวสาร',
+            html: `
+                <div class="link-form-grid" style="grid-template-columns:1fr;">
+                    <div class="link-form-field">
+                        <label>สถานะการแสดงประกาศ</label>
+                        <select id="ann-enabled">
+                            <option value="true" ${globalAnnouncement.enabled ? 'selected' : ''}>✅ เปิดแสดงประกาศด้านบนเว็บ</option>
+                            <option value="false" ${!globalAnnouncement.enabled ? 'selected' : ''}>🚫 ปิดประกาศ</option>
+                        </select>
+                    </div>
+                    <div class="link-form-field">
+                        <label>รูปแบบ / สีประกาศ</label>
+                        <select id="ann-type">
+                            <option value="info" ${globalAnnouncement.type === 'info' ? 'selected' : ''}>🔵 ข้อมูลทั่วไป (ฟ้า)</option>
+                            <option value="warning" ${globalAnnouncement.type === 'warning' ? 'selected' : ''}>🟡 แจ้งเตือน (เหลือง)</option>
+                            <option value="danger" ${globalAnnouncement.type === 'danger' ? 'selected' : ''}>🔴 ด่วน / ปิดปรับปรุง (แดง)</option>
+                            <option value="success" ${globalAnnouncement.type === 'success' ? 'selected' : ''}>🟢 ข่าวดี / พร้อมใช้งาน (เขียว)</option>
+                        </select>
+                    </div>
+                    <div class="link-form-field">
+                        <label>ข้อความประกาศ</label>
+                        <textarea id="ann-text" rows="3" placeholder="เช่น แจ้งปิดปรับปรุงระบบวันเสาร์ เวลา 22:00 - 24:00 น.">${escapeHTML(globalAnnouncement.text || '')}</textarea>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: '💾 บันทึกประกาศ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#f59e0b',
+            preConfirm: () => ({
+                enabled: document.getElementById('ann-enabled').value === 'true',
+                type: document.getElementById('ann-type').value,
+                text: document.getElementById('ann-text').value.trim()
+            })
+        });
+
+        if (formValues) {
+            Swal.fire({ title: 'กำลังบันทึกประกาศ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            callApi({ action: 'updateAnnouncement', ...formValues }).then(res => {
+                if (res.status === 'success') {
+                    sessionStorage.removeItem('dismissedAnnouncement');
+                    reloadAfterSave('บันทึกประกาศแล้ว!');
+                } else {
+                    Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: res.message });
+                }
+            }).catch(err => {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+            });
+        }
+    }
+
+    function showAdminManager() {
+        Swal.fire({ title: 'กำลังโหลดรายชื่อผู้ดูแล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi({ action: 'getAdmins' }).then(res => {
+            if (res.status !== 'success') {
+                return Swal.fire({ icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: res.message });
+            }
+            const admins = res.admins || [];
+            const rowsHtml = admins.map(a => {
+                const isSelf = a.username === currentUsername;
+                const canDelete = !isSelf && admins.length > 1;
+                const encodedUser = encodeURIComponent(a.username);
+                return `
+                    <tr>
+                        <td><b>${escapeHTML(a.username)}</b> ${isSelf ? '<span style="color:#10b981; font-size:12px;">(คุณ)</span>' : ''}</td>
+                        <td style="text-align:right;">
+                            ${canDelete
+                                ? `<button onclick="deleteAdminAccount('${encodedUser}')" style="background:#dc3545; color:white; border:none; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px;">ลบ</button>`
+                                : '<span style="color:#94a3b8; font-size:12px;">ลบไม่ได้</span>'}
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            Swal.fire({
+                title: '👥 จัดการบัญชีผู้ดูแลระบบ',
+                width: '500px',
+                html: `
+                    <div class="modal-table-wrap" style="margin-bottom:14px;">
+                        <table>
+                            <thead><tr><th>ชื่อผู้ใช้</th><th style="text-align:right;">จัดการ</th></tr></thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="link-form-grid">
+                        <div class="link-form-field">
+                            <label>ชื่อผู้ใช้ใหม่</label>
+                            <input id="adm-new-user" type="text" placeholder="username">
+                        </div>
+                        <div class="link-form-field">
+                            <label>รหัสผ่าน (อย่างน้อย 4 ตัว)</label>
+                            <input id="adm-new-pass" type="password" placeholder="password">
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: '➕ เพิ่มผู้ดูแล',
+                cancelButtonText: 'ปิด',
+                confirmButtonColor: '#f59e0b',
+                preConfirm: () => {
+                    const u = document.getElementById('adm-new-user').value.trim();
+                    const p = document.getElementById('adm-new-pass').value;
+                    if (!u || p.length < 4) {
+                        Swal.showValidationMessage('กรุณากรอกชื่อผู้ใช้และรหัสผ่านอย่างน้อย 4 ตัวอักษร');
+                        return false;
+                    }
+                    return { u, p };
+                }
+            }).then(result => {
+                if (result.isConfirmed && result.value) {
+                    Swal.fire({ title: 'กำลังเพิ่มผู้ดูแล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                    callApi({ action: 'addAdmin', newUsername: result.value.u, newPassword: result.value.p }).then(r => {
+                        if (r.status === 'success') {
+                            Swal.fire({ icon: 'success', title: r.message, timer: 1400, showConfirmButton: false }).then(() => showAdminManager());
+                        } else {
+                            Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: r.message });
+                        }
+                    });
+                }
+            });
+        }).catch(err => {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+        });
+    }
+
+    function deleteAdminAccount(encodedUser) {
+        const targetUsername = decodeURIComponent(encodedUser);
+        Swal.fire({
+            title: `ลบบัญชีผู้ดูแล "${targetUsername}"?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            confirmButtonText: 'ลบ',
+            cancelButtonText: 'ยกเลิก'
+        }).then(result => {
+            if (result.isConfirmed) {
+                Swal.fire({ title: 'กำลังลบผู้ดูแล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                callApi({ action: 'deleteAdmin', targetUsername }).then(res => {
+                    if (res.status === 'success') {
+                        Swal.fire({ icon: 'success', title: res.message, timer: 1400, showConfirmButton: false }).then(() => showAdminManager());
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: res.message });
+                    }
+                });
+            }
+        });
+    }
+
+    function showAuditLogs() {
+        Swal.fire({ title: 'กำลังโหลดประวัติการใช้งาน...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi({ action: 'getLogs', limit: 100 }).then(res => {
+            if (res.status !== 'success') {
+                return Swal.fire({ icon: 'error', title: 'โหลดประวัติไม่สำเร็จ', text: res.message });
+            }
+            const logs = res.logs || [];
+            const bodyHtml = logs.length
+                ? logs.map(l => `
+                    <tr>
+                        <td style="white-space:nowrap;">${escapeHTML(l.time)}</td>
+                        <td><b>${escapeHTML(l.user)}</b></td>
+                        <td>${escapeHTML(l.action)}</td>
+                        <td>${escapeHTML(l.detail)}</td>
+                    </tr>`).join('')
+                : '<tr><td colspan="4" style="text-align:center; padding:20px; color:#64748b;">ยังไม่มีประวัติการใช้งาน</td></tr>';
+
+            Swal.fire({
+                title: '📜 ประวัติการใช้งานล่าสุด (100 รายการ)',
+                width: '780px',
+                html: `
+                    <div class="modal-table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>เวลา</th>
+                                    <th>ผู้ดูแล</th>
+                                    <th>การกระทำ</th>
+                                    <th>รายละเอียด</th>
+                                </tr>
+                            </thead>
+                            <tbody>${bodyHtml}</tbody>
+                        </table>
+                    </div>
+                `,
+                confirmButtonText: 'ปิด'
+            });
+        }).catch(err => {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+        });
+    }
+
+    // Export / Import (JSON & RFC 4180 CSV)
+    function csvEscape(val) {
+        const s = String(val === null || val === undefined ? '' : val);
+        if (/[",\r\n]/.test(s)) {
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+    }
+
+    function buildCsvFromLinks(items) {
+        const headers = ['name', 'url', 'icon', 'desc', 'category', 'clicks', 'status', 'pinned', 'badge', 'startDate', 'endDate'];
+        const lines = [headers.join(',')];
+        items.forEach(item => {
+            lines.push([
+                csvEscape(item.name),
+                csvEscape(item.url),
+                csvEscape(item.icon),
+                csvEscape(item.desc),
+                csvEscape(item.category),
+                csvEscape(item.clicks || 0),
+                csvEscape(item.status || 'เผยแพร่'),
+                csvEscape(item.pinned ? 'ใช่' : 'ไม่'),
+                csvEscape(item.badge || ''),
+                csvEscape(item.startDate || ''),
+                csvEscape(item.endDate || '')
+            ].join(','));
+        });
+        return '\uFEFF' + lines.join('\r\n');
+    }
+
+    function parseCSV(text) {
+        const cleanText = String(text || '').replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < cleanText.length; i++) {
+            const ch = cleanText[i];
+            if (inQuotes) {
+                if (ch === '"') {
+                    if (cleanText[i + 1] === '"') {
+                        cell += '"';
+                        i++;
+                    } else {
+                        inQuotes = false;
+                    }
+                } else {
+                    cell += ch;
+                }
+            } else {
+                if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === ',') {
+                    row.push(cell);
+                    cell = '';
+                } else if (ch === '\r') {
+                    if (cleanText[i + 1] === '\n') i++;
+                    row.push(cell);
+                    rows.push(row);
+                    row = [];
+                    cell = '';
+                } else if (ch === '\n') {
+                    row.push(cell);
+                    rows.push(row);
+                    row = [];
+                    cell = '';
+                } else {
+                    cell += ch;
+                }
+            }
+        }
+        if (cell.length > 0 || row.length > 0) {
+            row.push(cell);
+            rows.push(row);
+        }
+        if (rows.length < 2) return [];
+        const headers = rows[0].map(h => h.trim());
+        return rows.slice(1)
+            .filter(r => r.some(c => String(c).trim() !== ''))
+            .map(r => {
+                const obj = {};
+                headers.forEach((h, idx) => {
+                    obj[h] = r[idx] !== undefined ? r[idx] : '';
+                });
+                return {
+                    name: obj.name || obj['ชื่อเว็บ'] || '',
+                    url: obj.url || obj['URL'] || '',
+                    icon: obj.icon || obj['ไอคอน'] || '🌐',
+                    desc: obj.desc || obj['รายละเอียด'] || '',
+                    category: obj.category || obj['หมวดหมู่'] || 'ทั่วไป',
+                    clicks: Number(obj.clicks || obj['ยอดคลิก']) || 0,
+                    status: obj.status || obj['สถานะ'] || 'เผยแพร่',
+                    pinned: obj.pinned || obj['ปักหมุด'] || 'ไม่',
+                    badge: obj.badge || obj['ป้ายกำกับ'] || '',
+                    startDate: obj.startDate || obj['เริ่มเผยแพร่'] || '',
+                    endDate: obj.endDate || obj['สิ้นสุดเผยแพร่'] || ''
+                };
+            });
+    }
+
+    function downloadTextFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportLinksAs(format) {
+        const today = getTodayStr();
+        if (format === 'json') {
+            const data = globalData.map(({ id, row, sortOrder, ...rest }) => rest);
+            downloadTextFile(`links-backup-${today}.json`, JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+        } else {
+            downloadTextFile(`links-backup-${today}.csv`, buildCsvFromLinks(globalData), 'text/csv;charset=utf-8');
+        }
+    }
+
+    function showExportImportModal() {
+        let parsedItems = null;
+
+        Swal.fire({
+            title: '💾 สำรองและนำเข้าข้อมูล (Export / Import)',
+            width: '560px',
+            html: `
+                <div style="text-align:left; font-size:14px;">
+                    <div style="margin-bottom:14px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px;">
+                        <div style="font-weight:700; margin-bottom:8px;">📤 ส่งออกข้อมูลทั้งหมด (${globalData.length} รายการ)</div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" onclick="exportLinksAs('json')" style="background:#0284c7; color:white; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-family:Sarabun; font-weight:600;">⬇️ Export JSON</button>
+                            <button type="button" onclick="exportLinksAs('csv')" style="background:#10b981; color:white; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-family:Sarabun; font-weight:600;">⬇️ Export CSV (Excel)</button>
+                        </div>
+                    </div>
+                    <div style="padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px;">
+                        <div style="font-weight:700; margin-bottom:8px;">📥 นำเข้าข้อมูลจากไฟล์ (.json หรือ .csv)</div>
+                        <input id="imp-file" type="file" accept=".json,.csv" style="width:100%; margin-bottom:8px;">
+                        <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+                            <input id="imp-skip-dup" type="checkbox" checked> ข้ามลิงก์ที่ URL ซ้ำกับที่มีอยู่แล้ว
+                        </label>
+                        <div id="imp-preview" style="margin-top:8px; font-size:13px; color:#475569;"></div>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: '📥 นำเข้าข้อมูล',
+            cancelButtonText: 'ปิด',
+            confirmButtonColor: '#6366f1',
+            didOpen: () => {
+                const fileInput = document.getElementById('imp-file');
+                const preview = document.getElementById('imp-preview');
+                fileInput.addEventListener('change', () => {
+                    const file = fileInput.files[0];
+                    if (!file) {
+                        parsedItems = null;
+                        preview.innerText = '';
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const content = String(reader.result || '');
+                            if (file.name.toLowerCase().endsWith('.json')) {
+                                const raw = JSON.parse(content);
+                                parsedItems = Array.isArray(raw) ? raw : (Array.isArray(raw.data) ? raw.data : []);
+                            } else {
+                                parsedItems = parseCSV(content);
+                            }
+                            const validCount = parsedItems.filter(i => i && String(i.name || '').trim() && String(i.url || '').trim()).length;
+                            preview.innerHTML = `<span style="color:#059669; font-weight:600;">พร้อมนำเข้า ${validCount} รายการ (จากทั้งหมด ${parsedItems.length} แถว)</span>`;
+                        } catch (err) {
+                            parsedItems = null;
+                            preview.innerHTML = `<span style="color:#dc2626;">อ่านไฟล์ไม่สำเร็จ: ${escapeHTML(err.message || err)}</span>`;
+                        }
+                    };
+                    reader.readAsText(file, 'UTF-8');
+                });
+            },
+            preConfirm: () => {
+                if (!parsedItems || parsedItems.length === 0) {
+                    Swal.showValidationMessage('กรุณาเลือกไฟล์ .json หรือ .csv ที่มีข้อมูลก่อน');
+                    return false;
+                }
+                return {
+                    items: parsedItems,
+                    skipDuplicateUrl: document.getElementById('imp-skip-dup').checked
+                };
+            }
+        }).then(result => {
+            if (result.isConfirmed && result.value) {
+                Swal.fire({ title: 'กำลังนำเข้าข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                callApi({ action: 'importLinks', ...result.value }).then(res => {
+                    if (res.status === 'success') {
+                        reloadAfterSave(res.message);
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'นำเข้าไม่สำเร็จ', text: res.message });
+                    }
+                }).catch(err => {
+                    Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err });
+                });
+            }
+        });
+    }
+
+    // ==========================================
+    // Category Management & Auth
+    // ==========================================
     function showCategoryManager() {
-        let catListHtml = globalCategories.map(c => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid #e2e8f0;">
-                <span>${escapeHTML(c)}</span>
-                ${c !== 'ทั่วไป' ? `<button onclick="deleteCategory('${escapeHTML(c)}')" style="background:#dc3545; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ลบ</button>` : '<span style="color:#94a3b8; font-size:12px;">(ค่าเริ่มต้น)</span>'}
-            </div>
-        `).join('');
+        let catListHtml = globalCategories.map(c => {
+            const encodedCat = encodeURIComponent(c);
+            return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid #e2e8f0;">
+                    <span>${escapeHTML(c)}</span>
+                    ${c !== 'ทั่วไป' ? `<button onclick="deleteCategory('${encodedCat}')" style="background:#dc3545; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ลบ</button>` : '<span style="color:#94a3b8; font-size:12px;">(ค่าเริ่มต้น)</span>'}
+                </div>`;
+        }).join('');
 
         Swal.fire({
             title: '📁 จัดการหมวดหมู่',
@@ -944,7 +2176,7 @@
             }
         }).then((result) => {
             if (result.isConfirmed && result.value) {
-                Swal.fire({title: 'กำลังเพิ่มหมวดหมู่...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
+                Swal.fire({title: 'กำลังเพิ่มหมวดหมู่...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
                 callApi({ action: 'addCategory', categoryName: result.value }).then(res => {
                     if (res.status === 'success') {
                         reloadAfterSave('เพิ่มหมวดหมู่แล้ว!');
@@ -956,7 +2188,8 @@
         });
     }
 
-    function deleteCategory(catName) {
+    function deleteCategory(encodedCatName) {
+        const catName = decodeURIComponent(encodedCatName);
         Swal.fire({
             title: `ลบหมวดหมู่ "${catName}"?`,
             text: 'ลิงก์ที่อยู่ในหมวดหมู่นี้จะไม่ถูกลบ แต่จะยังคงอยู่',
@@ -967,7 +2200,7 @@
             cancelButtonText: 'ยกเลิก'
         }).then((result) => {
             if (result.isConfirmed) {
-                Swal.fire({title: 'กำลังลบหมวดหมู่...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
+                Swal.fire({title: 'กำลังลบหมวดหมู่...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
                 callApi({ action: 'deleteCategory', categoryName: catName }).then(res => {
                     if (res.status === 'success') {
                         reloadAfterSave('ลบหมวดหมู่แล้ว!');
@@ -983,33 +2216,6 @@
         Swal.fire({icon: 'success', title: msg, timer: 1500, showConfirmButton: false}); 
         loadData(); 
     }
-
-    function toggleEmojiPicker(e, targetId) {
-        const picker = document.getElementById('emoji-picker');
-        if (picker.style.display === 'grid' && picker.getAttribute('data-target') === targetId) {
-            picker.style.display = 'none';
-        } else {
-            picker.style.display = 'grid';
-            picker.setAttribute('data-target', targetId);
-            const rect = e.target.getBoundingClientRect();
-            picker.style.top = (rect.bottom + window.scrollY + 5) + 'px';
-            picker.style.left = (rect.left + window.scrollX - 120) + 'px';
-        }
-    }
-
-    function selectEmoji(e) { 
-        const picker = document.getElementById('emoji-picker');
-        const targetId = picker.getAttribute('data-target');
-        if(targetId) document.getElementById(targetId).value = e; 
-        picker.style.display = 'none'; 
-    }
-
-    document.addEventListener('click', function(event) {
-        const picker = document.getElementById('emoji-picker');
-        if (picker.style.display === 'grid' && !picker.contains(event.target) && event.target.innerText !== '➕') {
-            picker.style.display = 'none';
-        }
-    });
 
     async function showLogin() {
         const { value: formValues } = await Swal.fire({
@@ -1031,7 +2237,7 @@
         });
 
         if (formValues) {
-            Swal.fire({title: 'กำลังตรวจสอบ...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
+            Swal.fire({title: 'กำลังตรวจสอบ...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
             fetch(API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1039,12 +2245,13 @@
             })
             .then(res => res.json())
             .then(res => {
-                if(res.status === 'success') {
+                if (res.status === 'success') {
                     adminToken = res.token;
                     currentUsername = res.username || formValues[0];
                     sessionStorage.setItem('adminToken', adminToken);
                     sessionStorage.setItem('adminUser', currentUsername);
-                    isAdmin = true; 
+                    isAdmin = true;
+                    isPreviewMode = false;
                     loadData().then(() => {
                         Swal.fire({icon: 'success', title: 'ยินดีต้อนรับเข้าสู่ระบบ', timer: 1500, showConfirmButton: false});
                     });
@@ -1062,7 +2269,7 @@
         const { value: formValues } = await Swal.fire({
             title: '👤 จัดการโปรไฟล์',
             html: `
-                <div style="text-align:left; font-size:14px; margin-bottom:10px; color:var(--text-sub);">
+                <div style="text-align:left; font-size:14px; margin-bottom:10px; color:#64748b;">
                     ชื่อผู้ใช้ปัจจุบัน: <b>${escapeHTML(currentUsername)}</b>
                 </div>
                 <input id="p-new-user" class="swal2-input" placeholder="ชื่อผู้ใช้ใหม่ (เว้นว่างหากไม่เปลี่ยน)" value="${escapeHTML(currentUsername)}">
@@ -1083,7 +2290,7 @@
         });
 
         if (formValues) {
-            Swal.fire({title: 'กำลังอัปเดตโปรไฟล์...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
+            Swal.fire({title: 'กำลังอัปเดตโปรไฟล์...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
             callApi({
                 action: 'updateProfile',
                 oldUsername: formValues[0],
@@ -1091,8 +2298,8 @@
                 oldPassword: formValues[2],
                 newPassword: formValues[3]
             }).then(res => {
-                if(res.status === 'success') {
-                    Swal.fire({icon: 'success', title: 'เปลี่ยนข้อมูลสำเร็จ!', text: 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง'}).then(() => { logout(); });
+                if (res.status === 'success') {
+                    Swal.fire({icon: 'success', title: 'เปลี่ยนข้อมูลสำเร็จ!', text: 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง'}).then(() => logout());
                 } else {
                     Swal.fire({icon: 'error', title: 'ไม่สำเร็จ', text: res.message || 'รหัสผ่านเดิมไม่ถูกต้อง!'});
                 }
@@ -1102,11 +2309,12 @@
 
     function logout() { 
         isAdmin = false; 
+        isPreviewMode = false;
         adminToken = '';
         currentUsername = '';
         sessionStorage.removeItem('adminToken');
         sessionStorage.removeItem('adminUser');
-        globalData = globalData.filter(item => (item.status || 'เผยแพร่') === 'เผยแพร่');
+        globalData = globalData.filter(isItemActiveForPublic);
         renderUI(); 
         Swal.fire({icon: 'info', title: 'ออกจากระบบแล้ว', timer: 1500, showConfirmButton: false}); 
     }
