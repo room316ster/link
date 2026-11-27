@@ -309,9 +309,39 @@
             margin-bottom: 20px;
         }
         .table-responsive { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        table { width: 100%; border-collapse: collapse; min-width: 920px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--card-border); vertical-align: middle; }
         th { background-color: #1a73e8; color: white; font-weight: 600; }
+
+        .admin-stats {
+            font-size: 13.5px;
+            color: var(--text-sub);
+            background: var(--badge-bg);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: 'Sarabun', sans-serif;
+            cursor: pointer;
+            transition: transform 0.15s, filter 0.15s;
+            white-space: nowrap;
+        }
+        .status-pill:hover { transform: scale(1.04); filter: brightness(0.95); }
+        .status-pill.published { background: rgba(16, 185, 129, 0.14); color: #059669; }
+        .status-pill.unpublished { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+        [data-theme="dark"] .status-pill.published { color: #34d399; }
+        [data-theme="dark"] .status-pill.unpublished { color: #f87171; }
+        .row-unpublished td:not(:last-child) { opacity: 0.72; }
         
         .inline-input { 
             width: 100%; 
@@ -413,19 +443,23 @@
     <!-- Admin Panel -->
     <div id="admin-view" class="admin-panel">
         <div class="admin-toolbar">
-            <button class="btn-action" style="background:#10b981; font-size:15px;" onclick="startAddInline()">➕ เพิ่มลิงก์ใหม่</button>
-            <button class="btn-action" style="background:#6366f1; font-size:15px;" onclick="showCategoryManager()">⚙️ จัดการรายการหมวดหมู่</button>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn-action" style="background:#10b981; font-size:15px;" onclick="startAddInline()">➕ เพิ่มลิงก์ใหม่</button>
+                <button class="btn-action" style="background:#6366f1; font-size:15px;" onclick="showCategoryManager()">⚙️ จัดการรายการหมวดหมู่</button>
+            </div>
+            <div id="admin-stats" class="admin-stats"></div>
         </div>
         <div class="table-responsive">
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 70px; text-align:center;">ไอคอน</th>
-                        <th style="width: 20%;">ชื่อเว็บ</th>
-                        <th style="width: 25%;">URL</th>
-                        <th style="width: 15%;">หมวดหมู่</th>
-                        <th style="width: 20%;">รายละเอียด</th>
-                        <th style="width: 140px; text-align: center;">จัดการ</th>
+                        <th style="width: 65px; text-align:center;">ไอคอน</th>
+                        <th style="width: 18%;">ชื่อเว็บ</th>
+                        <th style="width: 22%;">URL</th>
+                        <th style="width: 13%;">หมวดหมู่</th>
+                        <th style="width: 18%;">รายละเอียด</th>
+                        <th style="width: 125px; text-align: center;">สถานะ</th>
+                        <th style="width: 120px; text-align: center;">จัดการ</th>
                     </tr>
                 </thead>
                 <tbody id="admin-table-body"></tbody>
@@ -521,17 +555,28 @@
     };
 
     function loadData() {
-        fetch(`${API_URL}?action=getData`)
-            .then(res => res.json())
+        const request = (isAdmin && adminToken)
+            ? callApi({ action: 'getData' })
+            : fetch(`${API_URL}?action=getData`).then(res => res.json());
+
+        return request
             .then(response => {
                 if(response.status === 'success') {
-                    globalData = response.data;
+                    if (isAdmin && response.isAdmin === false) {
+                        isAdmin = false;
+                        adminToken = '';
+                        currentUsername = '';
+                        sessionStorage.removeItem('adminToken');
+                        sessionStorage.removeItem('adminUser');
+                    }
+                    globalData = response.data || [];
                     globalCategories = response.categories || ['ทั่วไป'];
                     renderCategories();
                     renderUI();
                 } else {
                     Swal.fire({icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: response.message});
                 }
+                return response;
             })
             .catch(err => {
                 Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาดในการเชื่อมต่อ', text: err.message || err});
@@ -553,7 +598,7 @@
         const newTheme = currentTheme === 'light' ? 'dark' : 'light';
         document.body.setAttribute('data-theme', newTheme);
         localStorage.setItem('theme', newTheme);
-        filterLinks();
+        if (!isAdmin) filterLinks();
     }
 
     function renderCategories() {
@@ -577,7 +622,9 @@
         const input = document.getElementById('search-input').value.toLowerCase().trim();
         const sortType = document.getElementById('sort-select').value;
 
-        let filtered = globalData.filter(item => {
+        const publicData = globalData.filter(item => (item.status || 'เผยแพร่') === 'เผยแพร่');
+
+        let filtered = publicData.filter(item => {
             const matchText = (item.name && item.name.toLowerCase().includes(input)) || 
                               (item.desc && item.desc.toLowerCase().includes(input));
             const matchCat = currentCategory === 'ทั้งหมด' || item.category === currentCategory;
@@ -591,7 +638,7 @@
             filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'));
         }
 
-        renderPublicCards(filtered);
+        renderPublicCards(filtered, publicData.length);
     }
 
     function renderUI() {
@@ -640,12 +687,12 @@
         window.open(sanitizeUrl(url), '_blank', 'noopener,noreferrer');
     }
 
-    function renderPublicCards(dataToRender = globalData) {
+    function renderPublicCards(dataToRender = globalData, totalPublicCount = dataToRender.length) {
         const container = document.getElementById('public-view'); 
         const itemsCount = document.getElementById('items-count');
         container.innerHTML = '';
 
-        itemsCount.innerText = `แสดง ${dataToRender.length} จากทั้งหมด ${globalData.length} รายการ`;
+        itemsCount.innerText = `แสดง ${dataToRender.length} จากทั้งหมด ${totalPublicCount} รายการ`;
 
         const lightColors = ['#f0f9ff', '#f5f3ff', '#f0fdf4', '#fefce8', '#fdf2f8', '#ecfeff', '#fff7ed'];
         const isDark = document.body.getAttribute('data-theme') === 'dark';
@@ -689,7 +736,14 @@
 
     function renderAdminTable() {
         const tbody = document.getElementById('admin-table-body'); 
+        const adminStats = document.getElementById('admin-stats');
         tbody.innerHTML = '';
+
+        const publishedCount = globalData.filter(item => (item.status || 'เผยแพร่') === 'เผยแพร่').length;
+        const unpublishedCount = globalData.length - publishedCount;
+        if (adminStats) {
+            adminStats.innerText = `ทั้งหมด ${globalData.length} รายการ • เผยแพร่ ${publishedCount} • ไม่เผยแพร่ ${unpublishedCount}`;
+        }
 
         if (editingItemId === 'new') {
             tbody.innerHTML += createInlineFormHTML('new', editDataTemp);
@@ -705,14 +759,21 @@
                 const safeDesc = escapeHTML(row.desc || '');
                 const safeCat = escapeHTML(row.category || 'ทั่วไป');
                 const safeId = escapeHTML(row.id);
+                const status = row.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
+                const isPublished = status === 'เผยแพร่';
 
                 tbody.innerHTML += `
-                    <tr>
+                    <tr class="${isPublished ? '' : 'row-unpublished'}">
                         <td style="font-size:24px; text-align:center;">${escapeHTML(row.icon || '🌐')}</td>
                         <td style="font-weight:600; color:var(--text-main);">${safeName}</td>
                         <td style="font-size:13.5px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#3b82f6; text-decoration:none;">${urlDisplay}</a></td>
                         <td><span style="background:rgba(59,130,246,0.1); color:#3b82f6; padding:3px 10px; border-radius:6px; font-size:13px; font-weight:600;">${safeCat}</span></td>
                         <td style="color:var(--text-sub); font-size:13.5px;">${safeDesc}</td>
+                        <td style="text-align: center;">
+                            <button class="status-pill ${isPublished ? 'published' : 'unpublished'}" onclick="toggleLinkStatus('${safeId}', '${status}')" title="คลิกเพื่อสลับสถานะ เผยแพร่ / ไม่เผยแพร่">
+                                ${isPublished ? '✅ เผยแพร่' : '🚫 ไม่เผยแพร่'}
+                            </button>
+                        </td>
                         <td style="text-align: center;">
                             <button style="background:#ffc107; color:black; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; margin-right:4px; font-weight:600;" onclick="startEditInline('${safeId}')" title="แก้ไข">✏️</button>
                             <button style="background:#dc3545; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;" onclick="deleteLink('${safeId}')" title="ลบ">🗑️</button>
@@ -726,6 +787,7 @@
         let catOptions = globalCategories.map(c => 
             `<option value="${escapeHTML(c)}" ${data.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`
         ).join('');
+        const currentStatus = data.status === 'ไม่เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
 
         return `
             <tr class="editing-row">
@@ -743,6 +805,12 @@
                     </select>
                 </td>
                 <td><input type="text" id="inline-desc" class="inline-input" value="${escapeHTML(data.desc || '')}" placeholder="รายละเอียด"></td>
+                <td style="text-align:center;">
+                    <select id="inline-status" class="inline-input">
+                        <option value="เผยแพร่" ${currentStatus === 'เผยแพร่' ? 'selected' : ''}>เผยแพร่</option>
+                        <option value="ไม่เผยแพร่" ${currentStatus === 'ไม่เผยแพร่' ? 'selected' : ''}>ไม่เผยแพร่</option>
+                    </select>
+                </td>
                 <td style="text-align: center;">
                     <button style="background:#10b981; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; margin-right:4px; font-weight:600;" onclick="saveInline('${escapeHTML(id)}')">💾</button>
                     <button style="background:#64748b; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;" onclick="cancelInline()">❌</button>
@@ -753,7 +821,7 @@
     function startAddInline() {
         if(editingItemId) return Swal.fire({icon: 'warning', title: 'กรุณาบันทึกข้อมูลที่ค้างอยู่ก่อน'});
         editingItemId = 'new';
-        editDataTemp = { name: '', url: '', icon: '', desc: '', category: globalCategories[0] || 'ทั่วไป' };
+        editDataTemp = { name: '', url: '', icon: '', desc: '', category: globalCategories[0] || 'ทั่วไป', status: 'เผยแพร่' };
         renderAdminTable();
     }
 
@@ -777,6 +845,7 @@
         const icon = document.getElementById('inline-icon').value.trim(); 
         const desc = document.getElementById('inline-desc').value.trim();
         const category = document.getElementById('inline-cat').value;
+        const status = document.getElementById('inline-status').value;
 
         if (!name || !url) return Swal.fire({icon: 'warning', title: 'กรุณากรอกชื่อและ URL ให้ครบถ้วน'});
 
@@ -786,12 +855,28 @@
         Swal.fire({title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
         
         const payload = itemId === 'new' 
-            ? { action: 'addLink', name, url, icon, desc, category }
-            : { action: 'updateLink', id: itemId, name, url, icon, desc, category };
+            ? { action: 'addLink', name, url, icon, desc, category, status }
+            : { action: 'updateLink', id: itemId, name, url, icon, desc, category, status };
 
         callApi(payload).then(res => {
             if(res.status === 'success') {
                 reloadAfterSave('บันทึกสำเร็จ!');
+            } else {
+                Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message});
+                loadData();
+            }
+        }).catch(err => {
+            Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message || err});
+        });
+    }
+
+    function toggleLinkStatus(id, currentStatus) {
+        if(editingItemId) return Swal.fire({icon: 'warning', title: 'กรุณาบันทึกข้อมูลที่ค้างอยู่ก่อน'});
+        const nextStatus = currentStatus === 'เผยแพร่' ? 'ไม่เผยแพร่' : 'เผยแพร่';
+        Swal.fire({title: 'กำลังอัปเดตสถานะ...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
+        callApi({ action: 'updateLinkStatus', id: id, status: nextStatus }).then(res => {
+            if (res.status === 'success') {
+                reloadAfterSave(`เปลี่ยนสถานะเป็น "${nextStatus}" แล้ว`);
             } else {
                 Swal.fire({icon: 'error', title: 'เกิดข้อผิดพลาด', text: res.message});
                 loadData();
@@ -960,8 +1045,9 @@
                     sessionStorage.setItem('adminToken', adminToken);
                     sessionStorage.setItem('adminUser', currentUsername);
                     isAdmin = true; 
-                    renderUI(); 
-                    Swal.fire({icon: 'success', title: 'ยินดีต้อนรับเข้าสู่ระบบ', timer: 1500, showConfirmButton: false});
+                    loadData().then(() => {
+                        Swal.fire({icon: 'success', title: 'ยินดีต้อนรับเข้าสู่ระบบ', timer: 1500, showConfirmButton: false});
+                    });
                 } else {
                     Swal.fire({icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: res.message || 'ชื่อผู้ใช้หรือรหัสผ่านผิด'});
                 }
@@ -1020,6 +1106,7 @@
         currentUsername = '';
         sessionStorage.removeItem('adminToken');
         sessionStorage.removeItem('adminUser');
+        globalData = globalData.filter(item => (item.status || 'เผยแพร่') === 'เผยแพร่');
         renderUI(); 
         Swal.fire({icon: 'info', title: 'ออกจากระบบแล้ว', timer: 1500, showConfirmButton: false}); 
     }
